@@ -1,0 +1,116 @@
+using System.Security.Cryptography;
+using System.Text;
+using Album.Core;
+using Avalonia.Media.Imaging;
+using SkiaSharp;
+
+namespace Album.Media;
+
+/// <summary>Miniatury: z pamięci, z dysku programu albo świeżo z oryginału. Zawsze poza wątkiem okna.</summary>
+public sealed class Pictures : IDisposable
+{
+    const int Side = 960, Keep = 70;
+    readonly string _dir;
+    readonly Lock _lock = new();
+    readonly Dictionary<string, (Bitmap Pic, LinkedListNode<string> Node)> _ready = [];
+    readonly LinkedList<string> _age = new();
+    readonly Dictionary<string, Task<Bitmap?>> _loading = [];
+    readonly SemaphoreSlim _slots = new(Math.Clamp(Environment.ProcessorCount - 1, 1, 4));
+    CancellationTokenSource _fill = new();
+
+    public Pictures(string dataDir) { _dir = Path.Combine(dataDir, "miniatury"); Directory.CreateDirectory(_dir); }
+
+    static string Id(MediaItem i) => $"{i.Key}|{i.MTimeTicks}";
+    string CacheFile(MediaItem i)
+    {
+        var h = Convert.ToHexString(SHA1.HashData(Encoding.UTF8.GetBytes(Id(i))));
+        return Path.Combine(_dir, h[..2], h + ".jpg");
+    }
+
+    public Bitmap? Ready(MediaItem i)
+    {
+        lock (_lock)
+        {
+            if (!_ready.TryGetValue(Id(i), out var e)) return null;
+            _age.Remove(e.Node); _age.AddLast(e.Node);
+            return e.Pic;
+        }
+    }
+
+    public Task<Bitmap?> Get(MediaItem i)
+    {
+        if (Ready(i) is { } b) return Task.FromResult<Bitmap?>(b);
+        lock (_lock)
+        {
+            if (_loading.TryGetValue(Id(i), out var t)) return t;
+            return _loading[Id(i)] = Task.Run(async () =>
+            {
+                await _slots.WaitAsync();
+                try
+                {
+                    using var sk = Small(i);
+                    if (sk is null) return null;
+                    var pic = Decoder.ToAvalonia(sk);
+                    lock (_lock)
+                    {
+                        _ready[Id(i)] = (pic, _age.AddLast(Id(i)));
+                        // Usunięte obrazy sprząta .NET, bo kartka może je jeszcze pokazywać.
+                        while (_age.Count > Keep) { _ready.Remove(_age.First!.Value); _age.RemoveFirst(); }
+                    }
+                    return pic;
+                }
+                finally { lock (_lock) _loading.Remove(Id(i)); _slots.Release(); }
+            });
+        }
+    }
+
+    SKBitmap? Small(MediaItem i)
+    {
+        var file = CacheFile(i);
+        if (File.Exists(file) && SKBitmap.Decode(file) is { } cached) return cached;
+        return Make(i, file);
+    }
+
+    static SKBitmap? Make(MediaItem i, string file)
+    {
+        try
+        {
+            var b = i.Kind == MediaKind.Film ? Film.Poster(i.FullPath, Side) : Decoder.Photo(i.FullPath, Side);
+            if (b is null) return null;
+            try
+            {
+                using var jpg = b.Encode(SKEncodedImageFormat.Jpeg, 84);
+                SafeFile.Write(file, jpg.ToArray());
+            }
+            catch (Exception e) when (e is IOException or UnauthorizedAccessException) { /* brak miejsca: pokażemy bez zapisu */ }
+            return b;
+        }
+        catch (Exception e) when (e is IOException or UnauthorizedAccessException or ImageMagick.MagickException) { return null; }
+    }
+
+    /// <summary>Spokojnie, w tle, przygotuj miniatury całego albumu, żeby skok w dowolny rok był natychmiastowy.</summary>
+    public void FillInBackground(IReadOnlyList<MediaItem> items)
+    {
+        _fill.Cancel();
+        var stop = (_fill = new CancellationTokenSource()).Token;
+        new Thread(() =>
+        {
+            foreach (var i in items)
+            {
+                if (stop.IsCancellationRequested) return;
+                var f = CacheFile(i);
+                if (i.Broken || File.Exists(f)) continue;
+                Make(i, f)?.Dispose();
+            }
+        }) { IsBackground = true, Priority = ThreadPriority.Lowest, Name = "miniatury" }.Start();
+    }
+
+    /// <summary>Duża wersja do oglądania na całym oknie.</summary>
+    public static Task<Bitmap?> Large(MediaItem i, int side) => Task.Run(() =>
+    {
+        try { using var b = Decoder.Photo(i.FullPath, side); return b is null ? null : Decoder.ToAvalonia(b); }
+        catch (Exception e) when (e is IOException or UnauthorizedAccessException or ImageMagick.MagickException) { return null; }
+    });
+
+    public void Dispose() => _fill.Cancel();
+}

@@ -1,0 +1,59 @@
+<Application xmlns="https://github.com/avaloniaui" xmlns:ui="using:Album.UI" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             x:Class="Album.App" RequestedThemeVariant="Light" Name="Album">
+  <Application.Styles>
+    <FluentTheme />
+    <Style Selector="Button">
+      <Setter Property="Background" Value="Transparent" />
+      <Setter Property="Foreground" Value="#1F2E35" />
+      <Setter Property="FontSize" Value="16" />
+      <Setter Property="FontWeight" Value="Medium" />
+      <Setter Property="Padding" Value="14,8" />
+      <Setter Property="CornerRadius" Value="5" />
+      <Setter Property="Cursor" Value="Hand" />
+      <Setter Property="Template">
+        <ControlTemplate>
+          <Border Name="tlo" Background="{TemplateBinding Background}" CornerRadius="{TemplateBinding CornerRadius}" BorderThickness="2" BorderBrush="Transparent">
+            <ContentPresenter Name="PART_ContentPresenter" Content="{TemplateBinding Content}" Foreground="{TemplateBinding Foreground}" Margin="{TemplateBinding Padding}" />
+          </Border>
+        </ControlTemplate>
+      </Setter>
+    </Style>
+    <Style Selector="Button:pointerover /template/ Border#tlo"><Setter Property="Background" Value="#22102028" /></Style>
+    <Style Selector="Button:pressed /template/ Border#tlo"><Setter Property="Background" Value="#3A102028" /></Style>
+    <Style Selector="Button:focus-visible /template/ Border#tlo"><Setter Property="BorderBrush" Value="#1F2E35" /></Style>
+    <Style Selector="Button:disabled"><Setter Property="Opacity" Value="0.45" /></Style>
+    <Style Selector="Button:disabled /template/ ContentPresenter#PART_ContentPresenter"><Setter Property="Background" Value="Transparent" /><Setter Property="Foreground" Value="#1F2E35" /></Style>
+
+    <Style Selector="Button.tu"><Setter Property="Background" Value="#1F2E35" /><Setter Property="Foreground" Value="White" /></Style>
+    <Style Selector="Button.tu:pointerover /template/ Border#tlo"><Setter Property="Background" Value="{TemplateBinding Background}" /></Style>
+    <Style Selector="Button.glowny"><Setter Property="Background" Value="#4A1F2B" /><Setter Property="Foreground" Value="White" /></Style>
+    <Style Selector="Button.glowny:pointerover /template/ Border#tlo"><Setter Property="Background" Value="#66303E" /></Style>
+    <Style Selector="Button.miesiac"><Setter Property="Padding" Value="9,6" /><Setter Property="FontSize" Value="15" /></Style>
+
+    <Style Selector="Button.papier"><Setter Property="Background" Value="#F3F5F4" /></Style>
+    <Style Selector="Button.papier:pointerover /template/ Border#tlo"><Setter Property="Background" Value="White" /></Style>
+    <Style Selector="Button.lubiane"><Setter Property="Background" Value="#C9233A" /><Setter Property="Foreground" Value="White" /></Style>
+    <Style Selector="Button.lubiane:pointerover /template/ Border#tlo"><Setter Property="Background" Value="#DB3A50" /></Style>
+
+    <!-- Podpis: samo pismo na papierze, kreska pojawia się dopiero podczas pisania. -->
+    <Style Selector="ui|CaptionBox">
+      <Setter Property="Template">
+        <ControlTemplate>
+          <Border Name="kreska" Background="Transparent" BorderThickness="0,0,0,1.5" BorderBrush="Transparent">
+            <ScrollViewer Name="PART_ScrollViewer" HorizontalScrollBarVisibility="Hidden" VerticalScrollBarVisibility="Disabled">
+              <Panel>
+                <TextBlock Name="pusto" Text="{TemplateBinding Watermark}" Opacity="0.75" IsHitTestVisible="False" TextAlignment="{TemplateBinding TextAlignment}"
+                           VerticalAlignment="Center" IsVisible="{Binding Text, RelativeSource={RelativeSource TemplatedParent}, Converter={x:Static StringConverters.IsNullOrEmpty}}" />
+                <TextPresenter Name="PART_TextPresenter" Text="{TemplateBinding Text, Mode=TwoWay}" CaretIndex="{TemplateBinding CaretIndex}"
+                               SelectionStart="{TemplateBinding SelectionStart}" SelectionEnd="{TemplateBinding SelectionEnd}" TextAlignment="{TemplateBinding TextAlignment}"
+                               SelectionBrush="{TemplateBinding SelectionBrush}" SelectionForegroundBrush="{TemplateBinding SelectionForegroundBrush}"
+                               CaretBrush="{TemplateBinding CaretBrush}" VerticalAlignment="Center" />
+              </Panel>
+            </ScrollViewer>
+          </Border>
+        </ControlTemplate>
+      </Setter>
+    </Style>
+    <Style Selector="ui|CaptionBox:focus /template/ Border#kreska"><Setter Property="BorderBrush" Value="{TemplateBinding Foreground}" /></Style>
+  </Application.Styles>
+</Application>
