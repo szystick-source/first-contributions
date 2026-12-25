@@ -185,6 +185,19 @@ public class UserDataTests : WithFolders
     }
 }
 
+public class SeenTests : WithFolders
+{
+    [Fact]
+    public void Longest_unseen_photos_come_back_from_many_years()
+    {
+        var all = Enumerable.Range(0, 400).Select(i => Item($"f{i}.jpg", new DateTime(2018, 1, 1).AddDays(i * 6))).ToList();
+        var u = new UserData(Data); u.MarkSeen(all.Take(100)); u.Flush();
+        var got = new UserData(Data).Forgotten(all, 24, 5);
+        Assert.Equal(24, got.Count); Assert.Empty(got.Intersect(all.Take(100))); Assert.True(got.Select(i => i.Taken.Year).Distinct().Count() >= 4); Assert.Equal(got.OrderBy(i => i.Taken), got);
+        u.MarkSeen(all); Assert.Empty(u.Forgotten(all));
+    }
+}
+
 public class PolishTests
 {
     [Theory]

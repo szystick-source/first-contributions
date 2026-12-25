@@ -9,19 +9,19 @@ public static class Paginator
     public const double Gap = 8;
     const int Most = 10;
 
-    public static List<AlbumPage> Build(IReadOnlyList<MediaItem> items, double w = 1120, double h = 660)
+    public static List<AlbumPage> Build(IReadOnlyList<MediaItem> items, double w = 1120, double h = 660, bool months = true)
     {
         w = Math.Max(300, w); h = Math.Max(240, h);
         // Na większym oknie mieści się więcej zdjęć, a nie tylko większe.
         var room = Math.Clamp((int)Math.Round(w * h / 92000), 3, Most);
         var pages = new List<AlbumPage>();
-        foreach (var month in items.GroupBy(i => (i.Taken.Year, i.Taken.Month)))
+        foreach (var month in items.GroupBy(i => months ? (i.Taken.Year, i.Taken.Month) : (0, 0)))
         {
             var all = month.ToList(); int many = (all.Count + room - 1) / room, at = 0;
             for (var p = 0; p < many; p++)
             {
                 var n = (all.Count - at + many - p - 1) / (many - p); // po równo, bez samotnej resztki na końcu
-                pages.Add(new AlbumPage(month.Key.Year, month.Key.Month, w, h, Arrange(all.GetRange(at, n), w, h))); at += n;
+                pages.Add(new AlbumPage(all[at].Taken.Year, all[at].Taken.Month, w, h, Arrange(all.GetRange(at, n), w, h))); at += n;
             }
         }
         return pages;

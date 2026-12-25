@@ -21,7 +21,8 @@ public sealed class MainWindow : Window
     readonly PagesView _view; readonly Timeline _time; readonly Preview _peek;
     readonly Panel _middle = new();
     readonly TextBlock _title = new() { FontSize = 28, FontWeight = FontWeight.SemiBold, VerticalAlignment = VerticalAlignment.Center }, _status = new() { FontSize = 13, VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(14, 9, 0, 0) };
-    readonly Button _whole, _loved, _show, _more, _back, _on, _size;
+    enum View { All, Loved, Forgotten }
+    readonly Button _whole, _loved, _old, _show, _more, _back, _on, _size;
     readonly StackPanel _frame = new() { Orientation = Orientation.Horizontal, VerticalAlignment = VerticalAlignment.Top };
     readonly ThemeVariantScope _frameTheme;
     // Pasek z boku: widoki, lata, ustawienia.
@@ -32,7 +33,7 @@ public sealed class MainWindow : Window
     Viewer? _viewer;
     Library? _library; FolderWatch? _watch;
     List<MediaItem> _all = [], _shown = [];
-    bool _onlyLoved, _scanning, _again, _favDirty; WindowState _before;
+    View _what; bool _scanning, _again, _favDirty; WindowState _before;
 
     public MainWindow() : this(new UserData(UserData.DefaultDir)) { }
 
@@ -62,8 +63,8 @@ public sealed class MainWindow : Window
             new Image { Source = SmallIcon(), Width = 18, Height = 18 }, new TextBlock { Text = "Album", FontSize = 12, VerticalAlignment = VerticalAlignment.Center } } } } };
         Draggable(bar); Grid.SetColumnSpan(bar, 2);
 
-        _whole = Nav(Icons.Pictures, "Wszystkie zdjęcia", () => ShowLoved(false)); _loved = Nav(Icons.Heart, "Ulubione", () => ShowLoved(true));
-        _views.Children.Add(_whole); _views.Children.Add(_loved);
+        _whole = Nav(Icons.Pictures, "Wszystkie zdjęcia", () => Open(View.All)); _loved = Nav(Icons.Heart, "Ulubione", () => Open(View.Loved)); _old = Nav(Icons.Forgotten, "Dawno niewidziane", () => Open(View.Forgotten));
+        _views.Children.Add(_whole); _views.Children.Add(_loved); _views.Children.Add(_old);
         _yearsName = new TextBlock { Text = "Lata", FontWeight = FontWeight.SemiBold, Margin = new Thickness(14, 18, 0, 8) };
         _yearsBox = new ScrollViewer { Content = _years, HorizontalScrollBarVisibility = Avalonia.Controls.Primitives.ScrollBarVisibility.Disabled };
         _more = Nav(Icons.Settings, "Ustawienia", () => { }); _more.Flyout = MakeMenu();
@@ -120,8 +121,8 @@ public sealed class MainWindow : Window
     void Fold()
     {
         var wide = (double.IsNaN(ClientSize.Width) || ClientSize.Width < 1 ? Width : ClientSize.Width) >= 1080; _nav.Width = wide ? 232 : 56;
-        foreach (var b in new[] { _whole, _loved, _more }) { ((StackPanel)b.Content!).Children[1].IsVisible = wide; ToolTip.SetTip(b, wide ? null : AutomationProperties.GetName(b)); }
-        _yearsName.IsVisible = _yearsBox.IsVisible = wide && _shown.Count > 0;
+        foreach (var b in new[] { _whole, _loved, _old, _more }) { ((StackPanel)b.Content!).Children[1].IsVisible = wide; ToolTip.SetTip(b, wide ? null : AutomationProperties.GetName(b)); }
+        _yearsName.IsVisible = _yearsBox.IsVisible = wide && _shown.Count > 0 && _what != View.Forgotten;
     }
 
     public PagesView Gallery => _view;
@@ -250,31 +251,44 @@ public sealed class MainWindow : Window
         if (first) RequestAnimationFrame(_ => PagesView.Measure($"album otwarty: {items.Count} pozycji, {(DateTime.Now - System.Diagnostics.Process.GetCurrentProcess().StartTime).TotalSeconds:0.00} s od uruchomienia"));
         if (fresh.Count > 0)
             Note("Doszło " + Polish.Contents(fresh.Count(i => i.Kind == MediaKind.Photo), fresh.Count(i => i.Kind == MediaKind.Film)) + ".",
-                "Pokaż", () => { if (_onlyLoved) ShowLoved(false); _view.GoTo(_view.PageOf(fresh[0])); });
+                "Pokaż", () => { if (_what != View.All) Open(View.All); _view.GoTo(_view.PageOf(fresh[0])); });
     }
 
     MediaItem? Anchor() => _view.Page?.Photos[0].Item;
 
     // ---------- album ----------
 
-    void ShowLoved(bool only)
+    List<MediaItem> _forgotten = []; MediaItem? _was;
+    void Open(View what)
     {
-        if (_onlyLoved == only && !_favDirty) return;
-        var at = Anchor(); _onlyLoved = only; Rebuild(at); _view.Arrive();
+        if (_what == what && !_favDirty && what != View.Forgotten) return;
+        // Powrót z „Dawno niewidzianych” prowadzi tam, gdzie się było.
+        var at = _what == View.Forgotten ? _was : Anchor(); if (_what != View.Forgotten) _was = at;
+        if (what == View.Forgotten) { _forgotten = _user.Forgotten(_all); at = null; }
+        _what = what; if (at is null) _view.SetPages([], 0); Rebuild(at); _view.Arrive();
+    }
+
+    int _looking;
+    /// <summary>Strona, na której ktoś się zatrzymał, liczy się jako obejrzana. Przelot się nie liczy.</summary>
+    void Looked()
+    {
+        var turn = ++_looking; if (_view.Page is not { } page) return;
+        DispatcherTimer.RunOnce(() => { if (turn == _looking && IsActive && _view.Page == page) _user.MarkSeen(page.Photos.Select(p => p.Item)); }, TimeSpan.FromSeconds(3));
     }
 
     void Rebuild(MediaItem? near)
     {
         _favDirty = false; _resize?.Stop();
-        _shown = _onlyLoved ? _all.Where(_user.IsFavorite).ToList() : _all;
+        _shown = _what switch { View.Loved => _all.Where(_user.IsFavorite).ToList(), View.Forgotten => _forgotten.Select(i => _all.FirstOrDefault(a => a.Key == i.Key)).OfType<MediaItem>().ToList(), _ => _all };
         // Strona ma dokładnie rozmiar miejsca w oknie.
         var room = _middle.Bounds.Size; _laid = room;
-        var pages = room.Width < 10 ? Paginator.Build(_shown) : Paginator.Build(_shown, Math.Floor(room.Width), Math.Floor(room.Height));
+        var pages = room.Width < 10 ? Paginator.Build(_shown, months: _what != View.Forgotten) : Paginator.Build(_shown, Math.Floor(room.Width), Math.Floor(room.Height), _what != View.Forgotten);
         var to = near is null ? -1 : pages.FindIndex(p => p.Photos.Any(x => x.Item.Key == near.Key));
         if (to < 0 && near is not null) to = Math.Max(0, pages.FindLastIndex(p => p.Photos[0].Item.Taken <= near.Taken)); // zdjęcie zniknęło: najbliższe w czasie
         _view.SetPages(pages, to < 0 ? _view.At : to); _time.SetPages(pages); _time.Place(_view.At); Years();
 
         if (_all.Count == 0) { if (_library is not null) Message("Ten folder jest jeszcze pusty", $"{_library.Folder}\nWrzuć tu zdjęcia, a za chwilę same się pojawią.", "Wskaż inny folder"); }
+        else if (_shown.Count == 0 && _what == View.Forgotten) Message("Wszystko widziane niedawno", "Każde zdjęcie było oglądane w ostatnim tygodniu. Zajrzyj tu za kilka dni.", null);
         else if (_shown.Count == 0) Message("Nie masz jeszcze ulubionych", "Kliknij serduszko na zdjęciu, a pojawi się tutaj.", null);
         else if (_view.Parent is null) { _middle.Children.Clear(); _middle.Children.Add(_view); }
         Refresh();
@@ -303,8 +317,8 @@ public sealed class MainWindow : Window
 
     void OnMoved()
     {
-        if (Anchor() is { } a) _user.LastSeen = a.Key;
-        _time.Place(_view.At); Refresh(); KeepFocus();
+        if (_what != View.Forgotten && Anchor() is { } a) _user.LastSeen = a.Key;
+        _time.Place(_view.At); Refresh(); KeepFocus(); Looked();
     }
 
     /// <summary>Po zmianie strony znika kliknięte zdjęcie; strzałki mają działać dalej.</summary>
@@ -316,13 +330,13 @@ public sealed class MainWindow : Window
     void Refresh()
     {
         var any = _shown.Count > 0; var page = _view.Page;
-        _whole.Classes.Set("tu", !_onlyLoved); _loved.Classes.Set("tu", _onlyLoved);
+        _whole.Classes.Set("tu", _what == View.All); _loved.Classes.Set("tu", _what == View.Loved); _old.Classes.Set("tu", _what == View.Forgotten);
         _views.IsVisible = _pill.IsVisible = _show.IsVisible = _all.Count > 0;
-        _show.IsEnabled = any; _time.IsVisible = any; _back.IsVisible = _on.IsVisible = any && _view.Count > 1;
+        _show.IsEnabled = any; _time.IsVisible = any && _what != View.Forgotten; _middle.Margin = new Thickness(Side, 0, Side, _time.IsVisible ? 0 : 32); _back.IsVisible = _on.IsVisible = any && _view.Count > 1;
         _back.IsEnabled = _view.At > 0; _on.IsEnabled = _view.At < _view.Count - 1;
         foreach (var b in _years.Children.OfType<Button>()) b.Classes.Set("tu", page is not null && Equals(b.Tag, page.Year));
-        if (_all.Count > 0 || _library is null) _status.Text = any && page is not null ? InMonth(page) : "";
-        Headline(any && page is not null ? Polish.MonthTitle(page.Year, page.Month) : _onlyLoved ? "Ulubione" : "");
+        if (_all.Count > 0 || _library is null) _status.Text = !any || page is null ? "" : _what == View.Forgotten ? $"{Polish.Contents(_shown.Count, 0)} z lat {_shown.Min(i => i.Taken.Year)}–{_shown.Max(i => i.Taken.Year)}" : InMonth(page);
+        Headline(_what == View.Forgotten ? "Dawno niewidziane" : any && page is not null ? Polish.MonthTitle(page.Year, page.Month) : _what == View.Loved ? "Ulubione" : "");
         Dispatcher.UIThread.Post(MovePill, DispatcherPriority.Loaded);
     }
 
@@ -345,7 +359,7 @@ public sealed class MainWindow : Window
     /// <summary>Kreska przy wybranym widoku rozciąga się w drodze, jak w Windows 11.</summary>
     void MovePill()
     {
-        var b = _onlyLoved ? _loved : _whole; if (b.Bounds.Height < 1 || b.TranslatePoint(default, _nav) is not { } p) return;
+        var b = _what switch { View.Loved => _loved, View.Forgotten => _old, _ => _whole }; if (b.Bounds.Height < 1 || b.TranslatePoint(default, _nav) is not { } p) return;
         double from = _pillAt, to = p.Y + (b.Bounds.Height - 16) / 2; if (from == to) return;
         void Set(double y, double h) { _pillAt = y; _pill.Margin = new Thickness(6, y, 0, 0); _pill.Height = h; }
         _pilling?.Stop(); if (from < 0) { Set(to, 16); return; }

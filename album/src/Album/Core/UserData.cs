@@ -13,6 +13,8 @@ public sealed class UserData
         public bool Still { get; set; }
         public Dictionary<string, string> Captions { get; set; } = [];
         public HashSet<string> Favorites { get; set; } = [];
+        /// <summary>Dzień, w którym zdjęcie było ostatnio naprawdę oglądane.</summary>
+        public Dictionary<string, int> Seen { get; set; } = [];
     }
 
     readonly string _file;
@@ -63,6 +65,29 @@ public sealed class UserData
         lock (_lock) { now = _data.Favorites.Add(i.Key); if (!now) _data.Favorites.Remove(i.Key); }
         Touch();
         return now;
+    }
+
+    static int Today => DateOnly.FromDateTime(DateTime.Now).DayNumber;
+    public void MarkSeen(IEnumerable<MediaItem> items)
+    {
+        var any = false;
+        lock (_lock) foreach (var i in items) if (_data.Seen.GetValueOrDefault(i.Key) != Today) { _data.Seen[i.Key] = Today; any = true; }
+        if (any) Touch();
+    }
+
+    /// <summary>Zdjęcia, których najdłużej nikt nie oglądał, po trochu z różnych lat. Oglądane w ostatnim tygodniu nie wracają.</summary>
+    public List<MediaItem> Forgotten(IReadOnlyList<MediaItem> all, int many = 24, int? seed = null)
+    {
+        lock (_lock)
+        {
+            var old = all.Where(i => !i.Broken && Today - _data.Seen.GetValueOrDefault(i.Key) > 7).OrderBy(i => _data.Seen.GetValueOrDefault(i.Key)).ThenBy(i => i.Key.GetHashCode()).ToList();
+            if (old.Count <= many) return [.. old.OrderBy(i => i.Taken)];
+            // Spośród najdawniej widzianych po jednym z kolejnych odcinków czasu, żeby nie wyszło 24 zdjęć z jednej wycieczki.
+            var edge = _data.Seen.GetValueOrDefault(old[Math.Min(many * 4, old.Count) - 1].Key);
+            var pool = old.Where(i => _data.Seen.GetValueOrDefault(i.Key) <= edge).OrderBy(i => i.Taken).ToList();
+            var r = new Random(seed ?? Environment.TickCount);
+            return [.. Enumerable.Range(0, many).Select(n => { int a = n * pool.Count / many, b = (n + 1) * pool.Count / many; return pool[r.Next(a, Math.Max(a + 1, b))]; }).Distinct()];
+        }
     }
 
     void Touch() { _dirty = true; _timer.Change(400, Timeout.Infinite); }

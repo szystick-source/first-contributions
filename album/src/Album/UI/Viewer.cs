@@ -220,6 +220,7 @@ public sealed class Viewer : ThemeVariantScope
         foreach (var near in new[] { _at - 1, _at + 1 }) if (_items.ElementAtOrDefault(near) is { Broken: false } n) _ = _pictures.Get(n);
 
         if (item.Kind == MediaKind.Film) { Play(item.FullPath, turn); return; }
+        DispatcherTimer.RunOnce(() => { if (turn == _turn && !_gone) _user.MarkSeen([item]); }, TimeSpan.FromSeconds(1.5));
         if (_show) { _next.Interval = SlideTime; _next.Start(); _photo.Drift(SlideTime); }
         if (pic is null) return;
         var scale = TopLevel.GetTopLevel(this)?.RenderScaling ?? 1;
