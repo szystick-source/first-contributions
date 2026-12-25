@@ -44,5 +44,10 @@ public static class Program
         BuildAvaloniaApp().StartWithClassicDesktopLifetime(args);
     }
 
-    public static AppBuilder BuildAvaloniaApp() => AppBuilder.Configure<App>().UsePlatformDetect();
+    public static AppBuilder BuildAvaloniaApp() => AppBuilder.Configure<App>().UsePlatformDetect().With(new Win32PlatformOptions
+    {
+        // Najpierw karta graficzna, potem procesor. ALBUM_BEZ_KARTY=1 omija kartę, gdy sterownik rysuje czarne okno.
+        RenderingMode = Environment.GetEnvironmentVariable("ALBUM_BEZ_KARTY") == "1" ? [Win32RenderingMode.Software] : [Win32RenderingMode.AngleEgl, Win32RenderingMode.Software],
+        CompositionMode = Environment.GetEnvironmentVariable("ALBUM_BEZ_KARTY") == "1" ? [Win32CompositionMode.RedirectionSurface] : [Win32CompositionMode.WinUIComposition, Win32CompositionMode.DirectComposition, Win32CompositionMode.RedirectionSurface],
+    });
 }

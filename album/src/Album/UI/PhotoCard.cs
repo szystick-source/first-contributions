@@ -159,17 +159,18 @@ public sealed class CaptionBox : TextBox
         SelectionBrush = Look.Brush(Color.FromArgb(110, 90, 150, 220)); SelectionForegroundBrush = Look.Brush(ink);
         MaxLength = 140; Text = text; VerticalContentAlignment = VerticalAlignment.Center;
         AutomationProperties.SetName(this, "Podpis pod zdjęciem");
-        ToolTip.SetTip(this, text.Length > 0 ? text : null);
         FitText();
     }
 
     void FitText()
     {
         var t = new FormattedText(Text ?? "", System.Globalization.CultureInfo.CurrentCulture, FlowDirection.LeftToRight, new Typeface(Look.Hand), _size, null);
-        FontSize = Math.Clamp(_size * (_room - 6) / Math.Max(1, t.WidthIncludingTrailingWhitespace), 12, _size);
+        var fits = _size * (_room - 6) / Math.Max(1, t.WidthIncludingTrailingWhitespace);
+        FontSize = Math.Clamp(fits, 12, _size);
+        ToolTip.SetTip(this, fits < 12 ? Text : null); // dymek tylko, gdy podpis się nie mieści
     }
 
-    public void Save() { if ((Text ?? "") == _saved) return; _saved = Text ?? ""; Commit?.Invoke(_saved); ToolTip.SetTip(this, _saved.Length > 0 ? _saved : null); }
+    public void Save() { if ((Text ?? "") == _saved) return; _saved = Text ?? ""; Commit?.Invoke(_saved); }
 
     protected override void OnPropertyChanged(AvaloniaPropertyChangedEventArgs e)
     {

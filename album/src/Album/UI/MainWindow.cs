@@ -135,6 +135,8 @@ public sealed class MainWindow : Window
         var fresh = hadAny ? items.Where(i => !before.Contains(i.Key)).ToList() : [];
         Rebuild(hadAny ? Anchor() : items.FirstOrDefault(i => i.Key == _user.LastSeen) ?? items.LastOrDefault());
         _pictures.FillInBackground(items);
+        if (items.Any(i => i.Kind == MediaKind.Film || i.MotionPath is not null)) Film.WarmUp();
+        if (first) RequestAnimationFrame(_ => SpreadView.Measure($"album otwarty: {items.Count} pozycji, {(DateTime.Now - System.Diagnostics.Process.GetCurrentProcess().StartTime).TotalSeconds:0.00} s od uruchomienia"));
         if (fresh.Count > 0)
             Note("Doszło " + Polish.Contents(fresh.Count(i => i.Kind == MediaKind.Photo), fresh.Count(i => i.Kind == MediaKind.Film)) + ".",
                 "Pokaż", () => { if (_onlyLoved) ShowLoved(false); _spread.GoTo(_spread.SpreadOf(fresh[0])); });
@@ -244,7 +246,7 @@ public sealed class MainWindow : Window
         // Pusta kartka albumu zamiast okienka: to samo miejsce, w którym będą zdjęcia.
         var ink = Look.Ink(1);
         var words = new StackPanel { Spacing = 16, Width = 520, VerticalAlignment = VerticalAlignment.Center, HorizontalAlignment = HorizontalAlignment.Center };
-        words.Children.Add(new TextBlock { Text = title, FontFamily = Look.Hand, FontWeight = FontWeight.Bold, FontSize = 40, LineHeight = 46, Foreground = Look.Brush(ink), TextWrapping = TextWrapping.Wrap });
+        words.Children.Add(new TextBlock { Text = title, FontFamily = Look.Hand, FontWeight = FontWeight.Bold, FontSize = 40, Foreground = Look.Brush(ink), TextWrapping = TextWrapping.Wrap });
         if (text.Length > 0) words.Children.Add(new TextBlock { Text = text, FontSize = 18, LineHeight = 26, Foreground = Look.Brush(ink), TextWrapping = TextWrapping.Wrap });
         if (button is not null) { var b = Make(button, PickFolder); b.Classes.Add("papier"); b.Margin = new Thickness(0, 8, 0, 0); words.Children.Add(b); }
         Stage(new EmptyPage { Child = words, Width = 700, Height = 460 });

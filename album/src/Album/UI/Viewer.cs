@@ -124,10 +124,12 @@ public sealed class Viewer : Grid
         _stage.Children.Add(c);
     }
 
-    void Play(string path, Image view, int turn)
+    async void Play(string path, Image view, int turn)
     {
         StopFilm();
-        var film = Film.Open(path, 1920);
+        var film = await Task.Run(() => Film.Open(path, 1920));
+        if (turn != _turn) { film?.Dispose(); return; }
+        StopFilm(); // dwa szybkie kliknięcia „Pokaż ruch”
         if (film is null) { FilmTrouble(turn); return; }
         _film = film; _frame = null; _paused = false;
         film.Frame += () =>

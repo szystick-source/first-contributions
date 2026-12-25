@@ -21,6 +21,7 @@
     <PublishReadyToRun>true</PublishReadyToRun>
     <DebugType>none</DebugType>
     <VlcWindowsX86Enabled>false</VlcWindowsX86Enabled>
+    <VlcWindowsArm64Enabled>false</VlcWindowsArm64Enabled>
   </PropertyGroup>
   <ItemGroup>
     <AvaloniaResource Include="Assets/*.ttf;Assets/*.ico" />
@@ -32,5 +33,9 @@
   </ItemGroup>
   <ItemGroup Condition="'$(RuntimeIdentifier)' == 'win-x64'">
     <PackageReference Include="VideoLAN.LibVLC.Windows" Version="3.0.23.1" />
+    <!-- Tylko to, co gra pliki z dysku. Części sieciowe VLC w ogóle nie trafiają do programu. -->
+    <VlcWindowsX64IncludeFiles Include="libvlc.dll;libvlccore.dll" />
+    <VlcWindowsX64IncludeFiles Include="plugins/access/libfilesystem_plugin.dll;plugins/access/libimem_plugin.dll" />
+    <VlcWindowsX64IncludeFiles Include="plugins/audio_filter/%2A;plugins/audio_mixer/%2A;plugins/audio_output/%2A;plugins/codec/%2A;plugins/demux/%2A;plugins/packetizer/%2A;plugins/video_chroma/%2A;plugins/video_filter/%2A;plugins/video_output/libvmem_plugin.dll;plugins/logger/%2A" />
   </ItemGroup>
 </Project>

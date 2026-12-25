@@ -59,6 +59,9 @@ public sealed class SpreadView : Canvas
         Children.Add(c); _layers.Add(c);
     }
 
+    /// <summary>Pomiar płynności do testów: ALBUM_POMIAR=ścieżka pliku.</summary>
+    public static void Measure(string line) { if (Environment.GetEnvironmentVariable("ALBUM_POMIAR") is { Length: > 0 } f) File.AppendAllText(f, line + "\n"); }
+
     void Clear() { foreach (var l in _layers) Children.Remove(l); _layers.Clear(); }
 
     void Show(int spread)
@@ -103,15 +106,16 @@ public sealed class SpreadView : Canvas
         front.IsHitTestVisible = back.IsHitTestVisible = false;
         After();
 
-        TimeSpan? start = null, last = null; double worst = 0;
+        TimeSpan? start = null, last = null; double worst = 0; var frames = 0; var asked = System.Diagnostics.Stopwatch.StartNew();
         void Tick(TimeSpan now)
         {
             if (id != _flip) return;
-            start ??= now;
+            if (start is null) { start = now; Measure($"start {asked.ElapsedMilliseconds} ms"); }
+            frames++;
             if (last is { } l) worst = Math.Max(worst, (now - l).TotalMilliseconds);
             last = now;
             var t = Math.Min(1, (now - start.Value).TotalMilliseconds / 420);
-            if (t >= 1) { LastFlipWorstFrame = worst; Settle(); return; }
+            if (t >= 1) { LastFlipWorstFrame = worst; Measure($"kartka: {frames} klatek, najdłuższa przerwa {worst:0} ms"); Settle(); return; }
             var e = t < .5 ? 2 * t * t : 1 - Math.Pow(-2 * t + 2, 2) / 2;
             var angle = e * 180;
             var sign = forward ? -1 : 1;

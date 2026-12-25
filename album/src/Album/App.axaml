@@ -22,6 +22,8 @@
     <Style Selector="Button:pressed /template/ Border#tlo"><Setter Property="Background" Value="#3A102028" /></Style>
     <Style Selector="Button:focus-visible /template/ Border#tlo"><Setter Property="BorderBrush" Value="#1F2E35" /></Style>
     <Style Selector="Button:disabled"><Setter Property="Opacity" Value="0.45" /></Style>
+    <Style Selector="Button:pointerover /template/ ContentPresenter#PART_ContentPresenter"><Setter Property="Background" Value="Transparent" /><Setter Property="Foreground" Value="{TemplateBinding Foreground}" /></Style>
+    <Style Selector="Button:pressed /template/ ContentPresenter#PART_ContentPresenter"><Setter Property="Background" Value="Transparent" /><Setter Property="Foreground" Value="{TemplateBinding Foreground}" /></Style>
     <Style Selector="Button:disabled /template/ ContentPresenter#PART_ContentPresenter"><Setter Property="Background" Value="Transparent" /><Setter Property="Foreground" Value="#1F2E35" /></Style>
 
     <Style Selector="Button.tu"><Setter Property="Background" Value="#1F2E35" /><Setter Property="Foreground" Value="White" /></Style>

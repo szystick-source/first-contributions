@@ -49,7 +49,8 @@ public sealed class Film : IDisposable
         _player.EncounteredError += (_, _) => Failed?.Invoke();
     }
 
-    public static bool Available => Engine.Value is not null;
+    /// <summary>Pierwsze uruchomienie odtwarzacza trwa, więc robimy je w tle, zanim ktoś kliknie filmik.</summary>
+    public static void WarmUp() => Task.Run(() => Engine.Value);
     public static Film? Open(string path, int maxSide, bool silent = false) => Engine.Value is { } vlc ? new Film(vlc, path, maxSide, silent) : null;
 
     public void Play() { if (!_player.Play()) Failed?.Invoke(); }
