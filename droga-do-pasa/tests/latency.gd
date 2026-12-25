@@ -57,7 +57,7 @@ func _process(_d: float) -> void:
 			ft /= maxf(1, frame_ms.size())
 			print("LATENCY samples=%d avg_ms=%.1f max_ms=%.1f klatek_maks=%d sr_czas_klatki_ms=%.1f => przy 60 FPS: %.1f ms" % [samples.size(), tot / samples.size(), mx, frames_lat.max(), ft, (frames_lat.max() + 1) * 1000.0 / 60.0])
 			print("LATENCY_RESULT: ", "PASS" if mx <= 100.0 else "FAIL")
-			get_tree().quit()
+			Game.quit_game()
 	if waiting and frame > press_frame + 60:
 		print("LATENCY: brak reakcji")
 		waiting = false

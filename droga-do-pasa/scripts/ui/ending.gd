@@ -37,4 +37,4 @@ func _ready() -> void:
 	if Game.autopilot:
 		print("AUTOCAREER_END ", d.ending, " tydz. ", d.week, " rekord ", d.record, " walk ", d.history.size())
 		print("AUTOCAREER_RESULT: PASS")
-		get_tree().create_timer(0.5).timeout.connect(func(): get_tree().quit())
+		get_tree().create_timer(0.5).timeout.connect(func(): Game.quit_game())

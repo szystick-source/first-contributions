@@ -16,6 +16,7 @@ var post_rect: ColorRect
 var _shot_frames := -1
 var _frames := 0
 var fps_log: Array = []
+var _quitting := false
 
 
 func _ready() -> void:
@@ -69,7 +70,7 @@ func _exit_tree() -> void:
 
 func _process(_d: float) -> void:
 	_frames += 1
-	if args.get("scene", "") == "perf" and _frames > 60:
+	if args.get("scene", "") == "perf" and _frames > 60 and not _quitting:
 		fps_log.append(_d)
 		if fps_log.size() >= int(args.get("n", "1200")):
 			var mx := 0.0
@@ -77,8 +78,13 @@ func _process(_d: float) -> void:
 			for x in fps_log:
 				mx = maxf(mx, x)
 				tot += x
-			print("PERF frames=%d avg_ms=%.2f avg_fps=%.1f worst_ms=%.2f engine_fps=%d" % [fps_log.size(), tot / fps_log.size() * 1000.0, fps_log.size() / tot, mx * 1000.0, Engine.get_frames_per_second()])
-			get_tree().quit()
+			var fs = load("res://scripts/fight/fight_scene.gd")
+			var sorted_ := fps_log.duplicate()
+			sorted_.sort()
+			var p99: float = sorted_[int(sorted_.size() * 0.99)]
+			_quitting = true
+			print("PERF frames=%d avg_ms=%.2f avg_fps=%.1f p99_ms=%.2f worst_ms=%.2f cpu_logika_widok_ms=%.3f" % [fps_log.size(), tot / fps_log.size() * 1000.0, fps_log.size() / tot, p99 * 1000.0, mx * 1000.0, fs.cpu_us / 1000.0 / maxf(1, fs.cpu_frames)])
+			quit_game()
 	if _shot_frames >= 0 and _frames == _shot_frames:
 		await RenderingServer.frame_post_draw
 		var img := get_viewport().get_texture().get_image()
@@ -89,7 +95,7 @@ func _process(_d: float) -> void:
 		if win:
 			win.save_png(out.replace(".png", "_win.png"))
 		if not args.has("keep"):
-			get_tree().quit()
+			quit_game()
 
 
 # ------------------------------------------------------------------ sterowanie
@@ -195,6 +201,7 @@ func _setup_post() -> void:
 	for c in Pal.colors():
 		arr.append(Vector3(c.r, c.g, c.b))
 	m.set_shader_parameter("pal", arr)
+	m.set_shader_parameter("lut", load("res://assets/pal_lut.png"))
 	post_rect.material = m
 	layer.add_child(post_rect)
 
@@ -217,7 +224,7 @@ func fight_finished(r: Dictionary) -> void:
 		goto("res://scripts/ui/post_fight.gd")
 	elif args.has("scene") and args.scene == "fight" and args.has("auto"):
 		print("FIGHT_RESULT ", r.method, " ", r.winner)
-		get_tree().quit()
+		quit_game()
 	else:
 		goto("res://scripts/ui/main_menu.gd")
 
@@ -255,3 +262,14 @@ func start_career_fight() -> void:
 		fight_params.auto = true
 		fight_params.round_seconds = 25
 	goto("res://scripts/fight/fight_scene.gd")
+
+
+func quit_game(code := 0) -> void:
+	## Zatrzymuje dźwięk i zwalnia scenę przed wyjściem (bez wycieków w konsoli).
+	Sfx.shutdown()
+	if get_tree().current_scene:
+		get_tree().current_scene.queue_free()
+	await get_tree().process_frame
+	# wątek audio zwalnia odtwarzanie asynchronicznie — chwila oddechu przed wyjściem
+	await get_tree().create_timer(0.25, true, false, true).timeout
+	get_tree().quit(code)

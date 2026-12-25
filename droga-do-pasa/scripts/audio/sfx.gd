@@ -191,9 +191,13 @@ func _mtof(m: int) -> float:
 	return 440.0 * pow(2.0, (m - 69) / 12.0)
 
 
-func _exit_tree() -> void:
+func shutdown() -> void:
 	for p in players + [crowd_p, music_p]:
 		p.stop()
 		p.stream = null
 	music_cache.clear()
 	sounds.clear()
+
+
+func _exit_tree() -> void:
+	shutdown()

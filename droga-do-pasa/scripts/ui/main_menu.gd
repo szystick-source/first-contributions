@@ -38,7 +38,7 @@ func _ready() -> void:
 	db.pressed.connect(func():
 		Game.settings.difficulty = (Game.settings.difficulty + 1) % 3
 		db.text = "Poziom: " + diff_names[Game.settings.difficulty])
-	U.button(v, "Wyjście", func(): get_tree().quit())
+	U.button(v, "Wyjście", func(): Game.quit_game())
 	var foot := U.label(root, "Strzałki/pad: wybór  Enter/A: zatwierdź", Pal.NAVY3)
 	foot.position = Vector2(0, 256)
 	foot.size = Vector2(480, 12)

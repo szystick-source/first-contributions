@@ -20,6 +20,8 @@ var last_mash := ""
 var advice: Array = []
 var input_log: Array = []    # dla testu opóźnienia
 var finished := false
+static var cpu_us := 0
+static var cpu_frames := 0
 
 
 func _ready() -> void:
@@ -80,6 +82,7 @@ func _physics_process(_delta: float) -> void:
 				Game.last_result = sim.result()
 				Game.fight_finished(sim.result())
 			return
+	var tp := Time.get_ticks_usec()
 	var ain := ai.decide(sim) if not params.get("passive", false) else FightSim.empty_input()
 	sim.step(pin, ain)
 	ai.observe(sim)
@@ -88,6 +91,7 @@ func _physics_process(_delta: float) -> void:
 	view.on_events(sim.events)
 	Sfx.on_events(sim.events)
 	hud.on_events(sim.events)
+	cpu_us += Time.get_ticks_usec() - tp
 
 
 func _process(delta: float) -> void:
@@ -96,8 +100,11 @@ func _process(delta: float) -> void:
 			paused = false
 			hud.hide_overlay()
 		return
+	var t0 := Time.get_ticks_usec()
 	view.sync(sim, delta)
 	hud.queue_redraw()
+	cpu_us += Time.get_ticks_usec() - t0
+	cpu_frames += 1
 
 
 func _player_input() -> Dictionary:

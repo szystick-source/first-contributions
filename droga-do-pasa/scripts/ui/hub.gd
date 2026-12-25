@@ -24,6 +24,9 @@ func refresh() -> void:
 	U.clear(root)
 	var d := c.d
 	if d.ending != "":
+		if not is_processing():
+			return
+		set_process(false)
 		Game.save_career()
 		Game.goto("res://scripts/ui/ending.gd")
 		return
