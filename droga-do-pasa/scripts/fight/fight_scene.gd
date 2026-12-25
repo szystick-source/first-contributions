@@ -39,6 +39,7 @@ func _ready() -> void:
 	layer.layer = 10
 	add_child(layer)
 	layer.add_child(hud)
+	_debug_setup()
 	Sfx.crowd(true, params.tier)
 	Sfx.play("bell")
 	view.sync(sim, 0.0)
@@ -173,3 +174,19 @@ func _player_input() -> Dictionary:
 
 func resume() -> void:
 	paused = false
+
+
+func _debug_setup() -> void:
+	var g: Dictionary = Game.args
+	if g.has("ground"):
+		sim._go_ground(int(g.get("top", "1")), int(g.ground))
+		ai_player = null
+	if g.has("dmg"):
+		sim.f[0].head = float(g.dmg)
+		sim.f[1].head = float(g.dmg)
+	if g.has("sub"):
+		sim._go_ground(1, int(g.get("ground", "4")))
+		sim.phase = P.SUB
+		sim.sub = {"att": 1, "def": 0, "name": FightSim.SUB_NAMES_TOP[sim.gpos], "prog": 55.0, "t": 0, "was_top": true}
+	if g.has("freeze"):
+		set_physics_process(false)
