@@ -175,8 +175,8 @@ func _capsule(parent: Node3D, r: float, hgt: float, pos: Vector3, m: Material, s
 	var c := CapsuleMesh.new()
 	c.radius = r
 	c.height = maxf(hgt, r * 2.0 + 0.01)
-	c.radial_segments = 10
-	c.rings = 3
+	c.radial_segments = 8
+	c.rings = 2
 	return _mi(parent, c, pos, m, sc)
 
 
@@ -184,8 +184,8 @@ func _sphere(parent: Node3D, r: float, pos: Vector3, m: Material, sc := Vector3.
 	var s := SphereMesh.new()
 	s.radius = r
 	s.height = r * 2.0
-	s.radial_segments = 12
-	s.rings = 6
+	s.radial_segments = 8
+	s.rings = 4
 	return _mi(parent, s, pos, m, sc)
 
 
