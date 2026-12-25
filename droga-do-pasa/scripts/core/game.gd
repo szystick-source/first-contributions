@@ -30,9 +30,16 @@ func _ready() -> void:
 	if args.has("shot"):
 		_shot_frames = int(args.get("frames", "90"))
 	get_tree().root.theme = theme
+	# CanvasLayer przerywa dziedziczenie motywu — nadaj go każdemu Controlowi bez rodzica-Controla
+	get_tree().node_added.connect(_on_node_added)
 	var cl := OS.get_cmdline_args()
 	if not ("-s" in cl or "--script" in cl):
 		call_deferred("_boot")
+
+
+func _on_node_added(n: Node) -> void:
+	if n is Control and n.theme == null and not (n.get_parent() is Control):
+		n.theme = theme
 
 
 func _boot() -> void:
@@ -44,6 +51,15 @@ func _boot() -> void:
 			goto("res://scripts/fight/fight_scene.gd")
 		"autocareer":
 			goto("res://scripts/ui/autopilot.gd")
+		"hub":
+			career = Career.new()
+			career.create("Kacper Nowak", "Żbik", 2, "muay thai", {"skin": Pal.SKIN3, "hair": 2, "hair_col": Pal.PINK, "beard": 1, "tattoo": 3, "shorts": Pal.TEAL, "shorts2": Pal.BLACK}, 5)
+			career.d.pending = ""
+			for i in 3:
+				career.do_activity("t_boks")
+			career.end_week()
+			career.d.pending = ""
+			goto("res://scripts/ui/hub.gd")
 		"latency":
 			goto("res://tests/latency.gd")
 		"perf":
@@ -155,7 +171,9 @@ func _setup_theme() -> void:
 	theme.set_color("font_hover_color", "Button", Pal.c(Pal.TEAL_L))
 	theme.set_color("font_disabled_color", "Button", Pal.c(Pal.NAVY3))
 	theme.set_color("font_color", "Label", Pal.c(Pal.GREY_L))
-	theme.set_constant("separation", "VBoxContainer", 2)
+	theme.set_constant("separation", "VBoxContainer", 1)
+	theme.set_constant("line_spacing", "Label", 0)
+	theme.set_constant("line_spacing", "Button", 0)
 	theme.set_constant("separation", "HBoxContainer", 3)
 	theme.set_stylebox("background", "ProgressBar", _sb(Pal.c(Pal.BLACK), Pal.c(Pal.NAVY2)))
 	theme.set_stylebox("fill", "ProgressBar", _sb(Pal.c(Pal.TEAL), Pal.c(Pal.TEAL)))

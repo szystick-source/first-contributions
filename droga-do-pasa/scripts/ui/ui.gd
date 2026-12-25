@@ -37,6 +37,7 @@ static func label(parent: Node, t: String, col := Pal.GREY_L, big := false) -> L
 	else:
 		l.add_theme_font_size_override("font_size", Game.FS)
 	l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	l.add_theme_constant_override("line_spacing", 0)
 	parent.add_child(l)
 	return l
 
@@ -50,6 +51,7 @@ static func button(parent: Node, t: String, cb: Callable, enabled := true) -> Bu
 	b.focus_mode = Control.FOCUS_ALL
 	b.alignment = HORIZONTAL_ALIGNMENT_LEFT
 	b.add_theme_font_size_override("font_size", Game.FS)
+	b.custom_minimum_size = Vector2(0, 13)
 	b.pressed.connect(func():
 		Sfx.play("click")
 		cb.call())
