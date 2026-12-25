@@ -1,6 +1,6 @@
 # Album ze zdjęciami na Windows: brief
 
-Status: czeka na akceptację. Punkty z dopiskiem **(propozycja)** nie padły w ankiecie, są do potwierdzenia.
+Status: zaakceptowany 25 grudnia 2026, razem z punktami oznaczonymi **(propozycja)**. Aplikacja jest w folderze `album/`.
 
 ## Cel
 
