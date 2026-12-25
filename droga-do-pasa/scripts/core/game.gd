@@ -54,6 +54,8 @@ func _boot() -> void:
 			goto("res://scripts/fight/fight_scene.gd")
 		"autocareer":
 			goto("res://scripts/ui/autopilot.gd")
+		"weightest":
+			add_child(load("res://tests/weigh_in_test.gd").new())
 		"soundtest":
 			goto("res://tests/sound_test.gd")
 		"hub":
