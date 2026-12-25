@@ -49,6 +49,13 @@ public sealed class PhotoCard : Canvas
         PointerMoved += (_, e) => Face.Lean(e.GetPosition(Face));
         Show();
     }
+
+    /// <summary>Zdjęcie spada na kartkę.</summary>
+    public void Arrive(double delay)
+    {
+        var move = new TranslateTransform { Y = 26 }; var size = new ScaleTransform(.94, .94); RenderTransform = new TransformGroup { Children = { size, move } }; Opacity = 0;
+        Dispatcher.UIThread.Post(() => Anim.Run(this, 520, t => { move.Y = 26 * (1 - t); size.ScaleX = size.ScaleY = .94 + .06 * t; Opacity = Math.Clamp(t * 1.4, 0, 1); }, () => RenderTransform = null, Anim.Spring, delay), DispatcherPriority.Loaded);
+    }
 }
 
 /// <summary>Sama odbitka. Klik albo Enter otwiera ją w dużym widoku.</summary>

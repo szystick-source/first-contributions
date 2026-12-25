@@ -10,21 +10,28 @@ namespace Album.UI;
 public sealed class Glow : Control
 {
     RenderTargetBitmap? _now, _was; double _t = 1; Anim? _a;
-    public Glow() { IsHitTestVisible = false; RenderOptions.SetBitmapInterpolationMode(this, BitmapInterpolationMode.HighQuality); }
+    public Glow() { IsHitTestVisible = false; RenderOptions.SetBitmapInterpolationMode(this, BitmapInterpolationMode.LowQuality); }
 
     public void Take(IEnumerable<(Bitmap Pic, Rect Where)> pics)
     {
         // Malutki obrazek rozciągnięty na całe okno daje rozmycie za darmo.
         var list = pics.ToList(); if (list.Count == 0) return;
-        var b = new RenderTargetBitmap(new PixelSize(14, 9));
+        var b = new RenderTargetBitmap(new PixelSize(9, 6));
         using (var c = b.CreateDrawingContext())
         {
-            c.FillRectangle(Look.Brush(Look.Desk), new Rect(0, 0, 14, 9));
+            c.FillRectangle(Look.Brush(Look.Desk), new Rect(0, 0, 9, 6));
             foreach (var (pic, r) in list)
                 using (c.PushRenderOptions(new RenderOptions { BitmapInterpolationMode = BitmapInterpolationMode.MediumQuality }))
-                    c.DrawImage(pic, new Rect(pic.Size), new Rect(r.X * 14, r.Y * 9, r.Width * 14, r.Height * 9).Inflate(.8));
+                    c.DrawImage(pic, new Rect(pic.Size), new Rect(r.X * 9, r.Y * 6, r.Width * 9, r.Height * 6).Inflate(.7));
         }
-        _was = _now; _now = b; _a?.Stop(); _t = 0;
+        // Rozciągnięcie w dwóch krokach, żeby między plamami nie było widać granic.
+        var soft = new RenderTargetBitmap(new PixelSize(72, 48));
+        using (var c = soft.CreateDrawingContext()) using (c.PushRenderOptions(new RenderOptions { BitmapInterpolationMode = BitmapInterpolationMode.HighQuality }))
+        {
+            c.DrawImage(b, new Rect(b.Size), new Rect(-8, -8, 88, 64));
+            foreach (var (dx, dy) in new[] { (5, 0), (-5, 0), (0, 5), (0, -5), (4, 4), (-4, -4), (4, -4), (-4, 4) }) using (c.PushOpacity(.22)) c.DrawImage(b, new Rect(b.Size), new Rect(-8 + dx, -8 + dy, 88, 64));
+        }
+        _was = _now; _now = soft; _a?.Stop(); _t = 0;
         _a = Anim.Run(this, 900, t => { _t = t; InvalidateVisual(); }, () => _was = null, Anim.InOut);
     }
 

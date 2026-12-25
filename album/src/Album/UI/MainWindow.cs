@@ -18,7 +18,7 @@ public sealed class MainWindow : Window
     readonly Grid _root = new() { RowDefinitions = new RowDefinitions("Auto,*,Auto") };
     readonly Panel _layers = new();
     readonly SpreadView _spread; readonly Timeline _time = new() { Margin = new Thickness(28, 0, 28, 8) }; readonly Glow _glow = new();
-    readonly Panel _middle = new() { Margin = new Thickness(0, 4) };
+    readonly Panel _middle = new() { ClipToBounds = false };
     readonly TextBlock _status = new() { VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(12, 0), FontSize = 13 };
     readonly Button _whole, _loved, _show, _more, _back, _on, _size;
     readonly StackPanel _frame = new() { Orientation = Orientation.Horizontal, VerticalAlignment = VerticalAlignment.Top };
@@ -46,7 +46,7 @@ public sealed class MainWindow : Window
         ApplyTheme(false);
 
         _spread = new SpreadView(user, _pictures, OpenPhoto);
-        _spread.Moved += OnMoved;
+        _spread.Moved += OnMoved; _spread.Settled += Light;
         _spread.FavoriteChanged += () => _favDirty = true;
         _time.Chosen += i => _spread.GoTo(i);
 
@@ -105,7 +105,8 @@ public sealed class MainWindow : Window
     Button Arrow(Geometry icon, string name, int by)
     {
         var b = Make(new Glyph(icon, 24, 24), () => _spread.GoTo(_spread.Spread + by));
-        b.Classes.Add("strzalka"); if (by < 0) b.Classes.Add("wstecz"); AutomationProperties.SetName(b, name); return b;
+        b.Classes.Add("strzalka"); if (by < 0) b.Classes.Add("wstecz"); AutomationProperties.SetName(b, name);
+        b.PointerEntered += (_, _) => _spread.Peek(by); b.PointerExited += (_, _) => _spread.EndPeek(); return b;
     }
 
     /// <summary>Puste miejsce na pasku przesuwa okno, podwójne kliknięcie je powiększa.</summary>
@@ -208,6 +209,7 @@ public sealed class MainWindow : Window
         _all = [.. items];
         var fresh = hadAny ? items.Where(i => !before.Contains(i.Key)).ToList() : [];
         Rebuild(hadAny ? Anchor() : items.FirstOrDefault(i => i.Key == _user.LastSeen) ?? items.LastOrDefault());
+        if (!hadAny) _spread.Arrive();
         _pictures.FillInBackground(items);
         if (items.Any(i => i.Kind == MediaKind.Film || i.MotionPath is not null)) Film.WarmUp();
         if (first) RequestAnimationFrame(_ => SpreadView.Measure($"album otwarty: {items.Count} pozycji, {(DateTime.Now - System.Diagnostics.Process.GetCurrentProcess().StartTime).TotalSeconds:0.00} s od uruchomienia"));
@@ -223,7 +225,7 @@ public sealed class MainWindow : Window
     void ShowLoved(bool only)
     {
         if (_onlyLoved == only && !_favDirty) return;
-        var at = Anchor(); _onlyLoved = only; Rebuild(at);
+        var at = Anchor(); _onlyLoved = only; Rebuild(at); _spread.Arrive();
     }
 
     void Rebuild(MediaItem? near)
@@ -239,7 +241,7 @@ public sealed class MainWindow : Window
 
         if (_all.Count == 0) { if (_library is not null) Message("Ten folder jest jeszcze pusty.", $"{_library.Folder}\nWrzuć tu zdjęcia, a za chwilę same pojawią się na kartkach.", "Wskaż inny folder"); }
         else if (_shown.Count == 0) Message("Nie masz jeszcze ulubionych.", "Kliknij serduszko pod zdjęciem, a trafi na te kartki.", null);
-        else Stage(new Viewbox { Child = Detach(_spread) });
+        else Stage(new Viewbox { Child = Detach(_spread), ClipToBounds = false });
         Refresh();
     }
 
@@ -250,7 +252,7 @@ public sealed class MainWindow : Window
     {
         if (Anchor() is { } a) _user.LastSeen = a.Key;
         _time.Place(_spread.Spread);
-        Refresh(); Light();
+        Refresh();
         KeepFocus();
     }
 
