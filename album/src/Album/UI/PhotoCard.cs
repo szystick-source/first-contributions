@@ -87,9 +87,24 @@ public sealed class PhotoFace : Control
 
     async Task Load(Pictures pictures)
     {
+        AttachedToVisualTree += (_, _) => Shine();
         _pic = await pictures.Get(_item);
         _failed = _pic is null;
         Anim.Run(this, 320, t => { _seen = t; InvalidateVisual(); });
+    }
+
+    double _shine = -1; bool _shining;
+    /// <summary>Zanim zdjęcie się wczyta, po płytce przechodzi światło, więc widać, że coś się dzieje.</summary>
+    void Shine()
+    {
+        if (_shining || !Motion.Allowed || TopLevel.GetTopLevel(this) is not { } top) return; _shining = true; TimeSpan? start = null;
+        void Tick(TimeSpan now)
+        {
+            if (_pic is not null || _failed || TopLevel.GetTopLevel(this) is null) { _shining = false; _shine = -1; return; }
+            start ??= now; var t = (now - start.Value).TotalSeconds; if (t > .15) { _shine = (t - .15) % 1.5 / 1.5; InvalidateVisual(); }
+            top.RequestAnimationFrame(Tick);
+        }
+        top.RequestAnimationFrame(Tick);
     }
 
     /// <summary>Pod kursorem kadr się przybliża, a pod zdjęciem rośnie cień.</summary>
@@ -122,6 +137,13 @@ public sealed class PhotoFace : Control
         c.DrawRectangle(Look.Brush(Look.Line), null, shape, _lift < .01 ? default : new BoxShadows(new BoxShadow { OffsetY = 6 * _lift, Blur = 20 * _lift, Color = Color.FromArgb((byte)((Look.Dark ? 120 : 56) * _lift), 0, 0, 0) }));
         // Zanim zdjęcie się wczyta, widać jego rozmyte kolory zamiast szarej płytki.
         if (_blur is not null && (_pic is null || _seen < 1)) using (c.PushClip(shape)) c.DrawImage(_blur, new Rect(.5, .5, Tones.N - 1, Tones.N - 1), all);
+        if (_pic is null && _shine >= 0)
+            using (c.PushClip(shape))
+            {
+                // Pas liczony od brzegu okna, więc światło przechodzi przez wszystkie płytki naraz.
+                var wide = 420.0; var left = Parent is Control p ? p.Bounds.X : 0; var x = -wide + (1500 + wide) * _shine - left; byte a = (byte)(Look.Dark ? 20 : 90);
+                c.FillRectangle(new Avalonia.Media.Immutable.ImmutableLinearGradientBrush([new(0, Color.FromArgb(0, 255, 255, 255)), new(.5, Color.FromArgb(a, 255, 255, 255)), new(1, Color.FromArgb(0, 255, 255, 255))], 1, null, null, GradientSpreadMethod.Pad, new RelativePoint(0, 0, RelativeUnit.Relative), new RelativePoint(1, 0, RelativeUnit.Relative)), new Rect(x, 0, wide, h));
+            }
         if (_pic is not null)
             using (c.PushClip(shape)) using (c.PushOpacity(_seen))
             {

@@ -62,7 +62,8 @@ public sealed class Pictures : IDisposable
         {
             Action job;
             lock (_lock) { if (!_waiting.TryPop(out job!)) { _running--; return; } }
-            job();
+            var usual = Thread.CurrentThread.Priority; Thread.CurrentThread.Priority = ThreadPriority.BelowNormal; // ruch na ekranie ma pierwszeństwo
+            try { job(); } finally { Thread.CurrentThread.Priority = usual; }
         }
     }
 
@@ -118,7 +119,9 @@ public sealed class Pictures : IDisposable
     {
         _fill.Cancel();
         var stop = (_fill = new CancellationTokenSource()).Token;
-        var todo = new System.Collections.Concurrent.ConcurrentQueue<MediaItem>(items.Reverse()); // najnowsze najpierw
+        var todo = new System.Collections.Concurrent.ConcurrentQueue<MediaItem>(
+            // Najpierw co ósme z całego albumu: oś czasu szybko dostaje kolory. Potem reszta, najnowsze najpierw.
+            items.Reverse().Select((i, n) => (i, n)).OrderBy(x => x.n % 8 == 0 ? 0 : 1).Select(x => x.i));
         for (var n = Math.Max(1, Environment.ProcessorCount / 2); n > 0; n--)
             new Thread(() =>
             {

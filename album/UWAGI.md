@@ -52,3 +52,8 @@ Odrzucone na starcie jako oczywiste: „Tego dnia”, mapa, rozpoznawanie twarzy
 - Pomiar bez karty graficznej: najdłuższa przerwa między klatkami 33–36 ms (książka: 52–65 ms).
 - Oceny: wygląd 8 (układ, odcienie i ikony jak w systemowych Zdjęciach), wygoda 8 (rok jednym kliknięciem, strzałki przy zdjęciach), płynność 8 (równe klatki na nagraniu), spójność 7 (powiększenie ma jeszcze okrągłe miniatury i własny odcień tła).
 - Nowe słabe punkty: brzegi zdjęć były ucięte przy starcie (poprawione); podgląd nad osią wywracał program (poprawione); ikona programu dalej pokazuje stary album; wąskie okno niesprawdzone.
+
+### Runda 5: innowacje 2 i 3
+- Zrobione: „Podobne chwile” (panel przy powiększonym zdjęciu, przeskok do bliźniaczych kadrów z innych lat); „Dawno niewidziane” (album pamięta, co było naprawdę oglądane, i przynosi zapomniane zdjęcia z różnych lat; ponowny klik losuje inne); nowa ikona programu; pasek z boku zwija się w wąskim oknie.
+- Oceny: wygląd 8 (ciemny i jasny są spójne, ikona pasuje do reszty), wygoda 9 (każdy widok jednym kliknięciem, Escape cofa krok po kroku), płynność 7 (przy 5000 zdjęć i pierwszym otwarciu dalekiej strony widać martwe szare płytki, przerwa do 103 ms), spójność 8 (powiększenie i album mają te same odcienie i strzałki).
+- Nowe słabe punkty: szare płytki przy pierwszym wczytaniu; oś czasu długo bez kolorów przy 5000 zdjęć; Escape nie działał po kliknięciu w panelu (poprawione); panel otwarty klawiszem P był niewidoczny (poprawione); zdjęcia dotykały dolnej krawędzi (poprawione).
