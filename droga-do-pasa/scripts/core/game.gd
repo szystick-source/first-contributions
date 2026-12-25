@@ -29,7 +29,9 @@ func _ready() -> void:
 	if args.has("shot"):
 		_shot_frames = int(args.get("frames", "90"))
 	get_tree().root.theme = theme
-	call_deferred("_boot")
+	var cl := OS.get_cmdline_args()
+	if not ("-s" in cl or "--script" in cl):
+		call_deferred("_boot")
 
 
 func _boot() -> void:
@@ -41,6 +43,12 @@ func _boot() -> void:
 			goto("res://scripts/fight/fight_scene.gd")
 		"autocareer":
 			goto("res://scripts/ui/autopilot.gd")
+		"latency":
+			goto("res://tests/latency.gd")
+		"perf":
+			fight_params = quick_fight_params(3)
+			fight_params.auto = true
+			goto("res://scripts/fight/fight_scene.gd")
 		_:
 			goto("res://scripts/ui/main_menu.gd")
 
@@ -55,16 +63,31 @@ func goto(script_path: String) -> void:
 	tree.set_deferred("current_scene", n)
 
 
+func _exit_tree() -> void:
+	Outline._m = null
+
+
 func _process(_d: float) -> void:
 	_frames += 1
-	if args.has("perf") and _frames > 30:
-		fps_log.append(Engine.get_frames_per_second())
+	if args.get("scene", "") == "perf" and _frames > 60:
+		fps_log.append(_d)
+		if fps_log.size() >= int(args.get("n", "1200")):
+			var mx := 0.0
+			var tot := 0.0
+			for x in fps_log:
+				mx = maxf(mx, x)
+				tot += x
+			print("PERF frames=%d avg_ms=%.2f avg_fps=%.1f worst_ms=%.2f engine_fps=%d" % [fps_log.size(), tot / fps_log.size() * 1000.0, fps_log.size() / tot, mx * 1000.0, Engine.get_frames_per_second()])
+			get_tree().quit()
 	if _shot_frames >= 0 and _frames == _shot_frames:
 		await RenderingServer.frame_post_draw
 		var img := get_viewport().get_texture().get_image()
 		var out: String = args.get("shot")
 		img.save_png(out)
 		print("SHOT ", out, " ", img.get_size())
+		var win := DisplayServer.screen_get_image(0)
+		if win:
+			win.save_png(out.replace(".png", "_win.png"))
 		if not args.has("keep"):
 			get_tree().quit()
 
@@ -137,8 +160,7 @@ func _setup_theme() -> void:
 
 
 func _pixel_font(path: String) -> FontFile:
-	var f := FontFile.new()
-	f.load_dynamic_font(path)
+	var f: FontFile = load(path)
 	f.antialiasing = TextServer.FONT_ANTIALIASING_NONE
 	f.hinting = TextServer.HINTING_NONE
 	f.subpixel_positioning = TextServer.SUBPIXEL_POSITIONING_DISABLED
@@ -152,7 +174,10 @@ func _sb(bg: Color, border: Color) -> StyleBoxFlat:
 	s.bg_color = bg
 	s.border_color = border
 	s.set_border_width_all(1)
-	s.set_content_margin_all(3)
+	s.content_margin_left = 3
+	s.content_margin_right = 3
+	s.content_margin_top = 0
+	s.content_margin_bottom = 1
 	s.anti_aliasing = false
 	return s
 
@@ -195,3 +220,38 @@ func fight_finished(r: Dictionary) -> void:
 		get_tree().quit()
 	else:
 		goto("res://scripts/ui/main_menu.gd")
+
+
+# ------------------------------------------------------------------ kariera
+var autopilot := false
+
+func new_career(name: String, nick: String, weight_i: int, style: String, look: Dictionary) -> void:
+	career = Career.new()
+	career.create(name, nick, weight_i, style, look, int(args.get("seed", "0")))
+	save_career()
+	goto("res://scripts/ui/hub.gd")
+
+
+func save_career() -> bool:
+	return career != null and career.save(SAVE_PATH)
+
+
+func has_save() -> bool:
+	return FileAccess.file_exists(SAVE_PATH)
+
+
+func load_career() -> bool:
+	career = Career.new()
+	if career.load_file(SAVE_PATH):
+		goto("res://scripts/ui/hub.gd")
+		return true
+	career = null
+	return false
+
+
+func start_career_fight() -> void:
+	fight_params = career.fight_params(settings.difficulty)
+	if autopilot:
+		fight_params.auto = true
+		fight_params.round_seconds = 25
+	goto("res://scripts/fight/fight_scene.gd")

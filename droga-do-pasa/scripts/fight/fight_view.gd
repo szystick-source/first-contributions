@@ -24,6 +24,7 @@ var excite := 0.0
 var _cam_x := 0.0
 var _rng := RandomNumberGenerator.new()
 var pose_changes := [0, 0]   # licznik zmian pozy (test opóźnienia)
+var last_pose_state := [0, 0]
 
 
 func build(tier: int, look0: Dictionary, look1: Dictionary) -> void:
@@ -100,6 +101,7 @@ func sync(sim: FightSim, delta: float) -> void:
 			_key[i] = key
 			_frame_n[i] += 1
 			m.apply_pose(_pose_for(sim, i))
+			last_pose_state[i] = fi.state
 			pose_changes[i] += 1
 	# kamera: środek walki, przyciągnięta do pikseli, wstrząs o całe piksele
 	var cx := clampf((sim.f[0].x + sim.f[1].x) * 0.5, -2.4, 2.4)

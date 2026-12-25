@@ -40,6 +40,7 @@ func _ready() -> void:
 	add_child(layer)
 	layer.add_child(hud)
 	_debug_setup()
+	Sfx.music("")
 	Sfx.crowd(true, params.tier)
 	Sfx.play("bell")
 	view.sync(sim, 0.0)
@@ -79,7 +80,7 @@ func _physics_process(_delta: float) -> void:
 				Game.last_result = sim.result()
 				Game.fight_finished(sim.result())
 			return
-	var ain := ai.decide(sim)
+	var ain := ai.decide(sim) if not params.get("passive", false) else FightSim.empty_input()
 	sim.step(pin, ain)
 	ai.observe(sim)
 	if ai_player:
