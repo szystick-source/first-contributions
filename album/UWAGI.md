@@ -37,3 +37,8 @@ Odrzucone na starcie jako oczywiste: „Tego dnia”, mapa, rozpoznawanie twarzy
 - Pomiar bez karty graficznej: 17–18 klatek na kartkę, najdłuższa przerwa 52–65 ms (pierwsza wersja miała 5–7 klatek i 175 ms).
 - Oceny: wygląd 8 (kartka z cieniem wygląda jak prawdziwa), wygoda 8 (strzałka, przeciąganie, kółko, oś czasu), płynność 7 (na samym procesorze widać pojedyncze klatki), spójność 5 (powiększenie dalej w starym stylu).
 - Nowe słabe punkty: powiększenie to skok, nie ruch; w skoku przez album kartki były puste (poprawione w tej rundzie); góra unoszonej kartki była przycięta (poprawione).
+
+### Runda 3: powiększone zdjęcie od nowa
+- Zrobione: zdjęcie wyrasta z kartki i na nią wraca; zajmuje prawie całe okno; okrągłe strzałki po bokach; jeden mały pasek u góry; po chwili bezruchu wszystko znika; kółko powiększa w miejscu kursora; miniatury wysuwają się od dołu; pokaz przenika i powoli płynie; filmik ma pasek przewijania (U1, U4, U6).
+- Oceny: wygląd 8 (zdjęcie na tle własnych kolorów, bez ramek i pomarańczowej płachty), wygoda 8 (strzałki tam, gdzie się ich szuka), płynność 8 (kolejne klatki wzrostu i powrotu widać na nagraniu), spójność 8 (album i powiększenie mają te same ikony, kolory i strzałki).
+- Nowe słabe punkty: przy zmianie zdjęcia dwa kadry nakładały się jak błąd (poprawione); otwieranie było skokiem (poprawione); przy zamykaniu migał napis z pokazu (poprawione); podpis wchodził na zdjęcie nad miniaturami (poprawione); oś czasu nadal nic nie mówi o zdjęciach (runda 4).

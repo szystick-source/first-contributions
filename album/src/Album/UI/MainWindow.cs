@@ -23,7 +23,8 @@ public sealed class MainWindow : Window
     readonly Button _whole, _loved, _show, _more, _back, _on, _size;
     readonly StackPanel _frame = new() { Orientation = Orientation.Horizontal, VerticalAlignment = VerticalAlignment.Top };
     readonly Border _line = new() { Height = 3, CornerRadius = new CornerRadius(1.5), VerticalAlignment = VerticalAlignment.Bottom, HorizontalAlignment = HorizontalAlignment.Left, Width = 20 };
-    readonly StackPanel _views;
+    readonly StackPanel _views, _right;
+    readonly Avalonia.Controls.ThemeVariantScope _frameTheme;
     readonly TextBlock _where = new() { FontSize = 15, FontWeight = FontWeight.SemiBold, HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center, IsHitTestVisible = false };
     readonly Border _note;
     Viewer? _viewer;
@@ -62,10 +63,10 @@ public sealed class MainWindow : Window
         var shut = Window(Icons.Close, "Zamknij", Close, 14); shut.Classes.Add("zamknij"); _frame.Children.Add(shut);
         _views = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 2, Children = { _whole, _loved } };
         var left = new Panel { Margin = new Thickness(18, 0, 0, 0), VerticalAlignment = VerticalAlignment.Center, Children = { _views, _line } };
-        var right = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 6, Children = { _show, _more }, Margin = new Thickness(0, 0, 14, 0), VerticalAlignment = VerticalAlignment.Center };
+        var right = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 6, Children = { _show, _more }, Margin = new Thickness(0, 0, 14, 0), VerticalAlignment = VerticalAlignment.Center }; _right = right;
         var top = new DockPanel { Height = 52, LastChildFill = true, Background = Brushes.Transparent };
-        DockPanel.SetDock(left, Dock.Left); DockPanel.SetDock(_frame, Dock.Right); DockPanel.SetDock(right, Dock.Right);
-        top.Children.Add(left); top.Children.Add(_frame); top.Children.Add(right); top.Children.Add(_status);
+        DockPanel.SetDock(left, Dock.Left); DockPanel.SetDock(right, Dock.Right);
+        top.Children.Add(left); top.Children.Add(right); top.Children.Add(_status);
         Draggable(top);
 
         var stage = new Grid { ColumnDefinitions = new ColumnDefinitions("84,*,84") };
@@ -80,13 +81,15 @@ public sealed class MainWindow : Window
         Grid.SetRow(stage, 1); Grid.SetRow(_time, 2); Grid.SetRow(_note, 1);
         _root.Children.Add(head); _root.Children.Add(stage); _root.Children.Add(_time); _root.Children.Add(_note);
         _layers.Children.Add(_glow); _layers.Children.Add(_root);
+        // Przyciski okna leżą nad wszystkim, także nad powiększonym zdjęciem.
+        _frameTheme = new ThemeVariantScope { Child = _frame, HorizontalAlignment = HorizontalAlignment.Right, VerticalAlignment = VerticalAlignment.Top, ZIndex = 20 }; _layers.Children.Add(_frameTheme);
         Content = _layers;
 
         ActualThemeVariantChanged += (_, _) => ApplyTheme(true);
         _user.SaveFailed += m => Dispatcher.UIThread.Post(() => Note("Nie udało się zapisać podpisów i ulubionych: " + m));
         AddHandler(KeyDownEvent, OnKey, RoutingStrategies.Bubble);
         PointerWheelChanged += OnWheel;
-        Opened += (_, _) => { if (_user.Folder is { } f) OpenFolder(f); else Welcome(); _frame.IsVisible = IsExtendedIntoWindowDecorations; Tint(); };
+        Opened += (_, _) => { if (_user.Folder is { } f) OpenFolder(f); else Welcome(); FrameRoom(); Tint(); };
         Closing += (_, _) => { _user.Flush(); _watch?.Dispose(); _pictures.Dispose(); };
         Refresh();
     }
@@ -138,6 +141,9 @@ public sealed class MainWindow : Window
     /// <summary>Gdy Windows daje tło Mica, okno tylko je przyciemnia; inaczej ma własny kolor.</summary>
     void Tint() => Background = ActualTransparencyLevel == WindowTransparencyLevel.Mica ? Look.Brush(Color.FromArgb(70, Look.Desk.R, Look.Desk.G, Look.Desk.B)) : Look.Brush(Look.Desk);
 
+    double FrameWidth => IsExtendedIntoWindowDecorations ? 138 : 0;
+    void FrameRoom() { _frame.IsVisible = IsExtendedIntoWindowDecorations && WindowState != WindowState.FullScreen; _right.Margin = new Thickness(0, 0, FrameWidth + 14, 0); }
+
     void Welcome() => Message("Tu będzie Twój album", "Wskaż folder, do którego wrzucasz zdjęcia z iPhone’a. Album ułoży je po kolei, a same pliki zostaną nietknięte.", "Wskaż folder");
 
     protected override void OnPropertyChanged(AvaloniaPropertyChangedEventArgs e)
@@ -145,8 +151,8 @@ public sealed class MainWindow : Window
         base.OnPropertyChanged(e);
         if (_root is null || _frame is null) return;
         if (e.Property == ActualTransparencyLevelProperty) Tint();
-        if (e.Property == WindowStateProperty && _size is not null) { var big = WindowState == WindowState.Maximized; ((Glyph)_size.Content!).Shape = big ? Icons.Restore : Icons.Max; AutomationProperties.SetName(_size, big ? "Przywróć" : "Maksymalizuj"); }
-        if (e.Property == IsExtendedIntoWindowDecorationsProperty) _frame.IsVisible = IsExtendedIntoWindowDecorations;
+        if (e.Property == WindowStateProperty && _size is not null) { var big = WindowState == WindowState.Maximized; ((Glyph)_size.Content!).Shape = big ? Icons.Restore : Icons.Max; AutomationProperties.SetName(_size, big ? "Przywróć" : "Maksymalizuj"); FrameRoom(); }
+        if (e.Property == IsExtendedIntoWindowDecorationsProperty) FrameRoom();
         if (e.Property == OffScreenMarginProperty) _layers.Margin = OffScreenMargin; // zmaksymalizowane okno Windows wystaje poza ekran
     }
 
@@ -320,19 +326,33 @@ public sealed class MainWindow : Window
     {
         var list = _shown.ToList(); var at = list.FindIndex(i => i.Key == item.Key);
         if (at < 0) return;
-        if (_viewer is not null) CloseViewer();
-        _viewer = new Viewer(list, at, show, _user, _pictures);
-                _viewer.Closed += CloseViewer;
+        var old = _viewer; var from = show ? null : CardPlace(item);
+        _viewer = new Viewer(list, at, show, _user, _pictures, from, FrameWidth);
+        _viewer.Closed += CloseViewer; _viewer.ShowWanted += () => { if (_viewer is { } v) OpenViewerAt(v.Current, true); };
+        Draggable(_viewer.Bar);
         if (show) { _before = WindowState; WindowState = WindowState.FullScreen; }
-        _layers.Children.Add(_viewer);
+        _layers.Children.Add(_viewer); _frameTheme.RequestedThemeVariant = Avalonia.Styling.ThemeVariant.Dark;
+        if (old is not null) _layers.Children.Remove(old);
+        if (from is not null) _spread.CardOf(item)!.Face.Opacity = 0; // to ono właśnie poleciało na środek
+    }
+
+    Rect? CardPlace(MediaItem i)
+    {
+        if (_spread.CardOf(i)?.Face is not { } f || f.TransformToVisual(_layers) is not { } m) return null;
+        return new Rect(f.Bounds.Size).TransformToAABB(m);
     }
 
     void CloseViewer()
     {
         if (_viewer is not { } v) return;
-        _viewer = null; _layers.Children.Remove(v);
+        _viewer = null; _frameTheme.RequestedThemeVariant = null;
         if (v.IsShow) WindowState = _before == WindowState.FullScreen ? WindowState.Normal : _before;
         Rebuild(v.Current); KeepFocus(); // podpis lub serduszko mogły się zmienić
+        UpdateLayout();
+        // Zdjęcie leci z powrotem na swoje miejsce; na kartce pojawia się, gdy doleci.
+        var card = _spread.CardOf(v.Current); var to = v.IsShow ? null : CardPlace(v.Current);
+        if (card is not null && to is not null) card.Face.Opacity = 0;
+        v.Leave(to, () => { _layers.Children.Remove(v); if (card is not null) card.Face.Opacity = 1; });
     }
 
     // ---------- komunikaty ----------

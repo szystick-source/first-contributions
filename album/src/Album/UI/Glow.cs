@@ -10,6 +10,9 @@ namespace Album.UI;
 public sealed class Glow : Control
 {
     RenderTargetBitmap? _now, _was; double _t = 1; Anim? _a;
+    /// <summary>Własne tło i siła, gdy światło ma być inne niż za albumem (np. za powiększonym zdjęciem).</summary>
+    public Color? Base { get; init; }
+    public double? Strength { get; init; }
     public Glow() { IsHitTestVisible = false; RenderOptions.SetBitmapInterpolationMode(this, BitmapInterpolationMode.LowQuality); }
 
     public void Take(IEnumerable<(Bitmap Pic, Rect Where)> pics)
@@ -19,7 +22,7 @@ public sealed class Glow : Control
         var b = new RenderTargetBitmap(new PixelSize(9, 6));
         using (var c = b.CreateDrawingContext())
         {
-            c.FillRectangle(Look.Brush(Look.Desk), new Rect(0, 0, 9, 6));
+            c.FillRectangle(Look.Brush(Base ?? Look.Desk), new Rect(0, 0, 9, 6));
             foreach (var (pic, r) in list)
                 using (c.PushRenderOptions(new RenderOptions { BitmapInterpolationMode = BitmapInterpolationMode.MediumQuality }))
                     c.DrawImage(pic, new Rect(pic.Size), new Rect(r.X * 9, r.Y * 6, r.Width * 9, r.Height * 6).Inflate(.7));
@@ -37,7 +40,8 @@ public sealed class Glow : Control
 
     public override void Render(DrawingContext c)
     {
-        var all = new Rect(Bounds.Size); var strong = Look.Dark ? .34 : .42;
+        var all = new Rect(Bounds.Size); var strong = Strength ?? (Look.Dark ? .34 : .42);
+        if (Base is { } dark) c.FillRectangle(Look.Brush(dark), all);
         if (_was is not null) using (c.PushOpacity(strong * (1 - _t))) c.DrawImage(_was, new Rect(_was.Size), all);
         if (_now is not null) using (c.PushOpacity(strong * _t)) c.DrawImage(_now, new Rect(_now.Size), all);
     }

@@ -56,6 +56,7 @@ public class WindowTests : WithFolders
         Year(); var (w, _) = await Open(36);
         // Klik w kreskę na osi czasu prowadzi do jej miesiąca.
         var line = w.GetVisualDescendants().OfType<Timeline>().Single(); var september = w.Spread.SpreadOf(2023, 9);
+        await Until(() => line.Bounds.Width > 10 && line.Near(line.Bounds.Width) == w.Spread.SpreadCount - 1 && line.Near(0) == 0);
         var x = Enumerable.Range(0, (int)line.Bounds.Width).First(i => line.Near(i) == september);
         var at = line.TranslatePoint(new Point(x + 2, 30), w)!.Value; w.MouseDown(at, MouseButton.Left); w.MouseUp(at, MouseButton.Left);
         Assert.Contains(9, new[] { w.Spread.LeftPage?.Month, w.Spread.RightPage?.Month });

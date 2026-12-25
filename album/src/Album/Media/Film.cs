@@ -57,6 +57,8 @@ public sealed class Film : IDisposable
     public void SetPaused(bool p) => _player.SetPause(p);
     public bool HasSound => _player.AudioTrackCount > 0;
     public long TimeMs => _player.Time;
+    /// <summary>Miejsce w filmiku od 0 do 1.</summary>
+    public double Position { get => _player.Position; set => _player.Position = (float)Math.Clamp(value, 0, .995); }
 
     uint OnFormat(ref nint opaque, nint chroma, ref uint width, ref uint height, ref uint pitches, ref uint lines)
     {
