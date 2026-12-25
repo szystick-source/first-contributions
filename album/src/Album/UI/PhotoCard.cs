@@ -63,7 +63,7 @@ public sealed class PhotoFace : Control
 {
     const double Round = 8;
     readonly MediaItem _item;
-    Bitmap? _pic; bool _failed; double _seen = 1, _lift; Anim? _lifting;
+    Bitmap? _pic, _blur; bool _failed; double _seen = 1, _lift; Anim? _lifting;
     readonly ScaleTransform _scale = new(); readonly Rotate3DTransform _lean = new() { Depth = 900 };
     public event Action? Open;
 
@@ -75,6 +75,7 @@ public sealed class PhotoFace : Control
         Quick = false;
         AutomationProperties.SetName(this, (item.Kind == MediaKind.Film ? "Filmik, " : "Zdjęcie, ") + Polish.Day(item.Taken));
         _pic = pictures.Ready(item);
+        if (_pic is null) _blur = pictures.Tones.Blur(item);
         if (item.Broken) _failed = true;
         else if (_pic is null) _ = Load(pictures);
     }
@@ -130,6 +131,8 @@ public sealed class PhotoFace : Control
         c.DrawRectangle(Look.Brush(Look.Line), null, shape, new BoxShadows(
             new BoxShadow { OffsetY = 1 + 1 * _lift, Blur = 3, Color = Color.FromArgb((byte)(38 * dark), 10, 20, 35) },
             [new BoxShadow { OffsetY = 5 + 13 * _lift, Blur = 14 + 22 * _lift, Color = Color.FromArgb((byte)((30 + 26 * _lift) * dark), 10, 20, 35) }]));
+        // Zanim zdjęcie się wczyta, widać jego rozmyte kolory zamiast szarej płytki.
+        if (_blur is not null && (_pic is null || _seen < 1)) using (c.PushClip(shape)) c.DrawImage(_blur, new Rect(.5, .5, Tones.N - 1, Tones.N - 1), all);
         if (_pic is not null)
             using (c.PushClip(shape)) using (c.PushOpacity(_seen))
             {

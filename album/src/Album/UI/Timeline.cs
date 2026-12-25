@@ -10,7 +10,7 @@ namespace Album.UI;
 /// <summary>Oś czasu pod albumem: jedna kreska to jedno rozłożenie. Klik albo przeciągnięcie przenosi w dowolne miejsce.</summary>
 public sealed class Timeline : Control
 {
-    const double BarH = 24, Grow = 16, YearGap = 12, Base = 46;
+    const double BarH = 28, Grow = 14, YearGap = 12, Base = 48;
     IReadOnlyList<AlbumPage> _pages = [];
     double[] _x = [], _tall = [];
     double _cell; int _at, _over = -1; double _mark; bool _down, _moving; Anim? _go;
@@ -19,9 +19,12 @@ public sealed class Timeline : Control
     public event Action<int, double>? Hovered;
     public int Count => _x.Length;
 
-    public Timeline() { Height = 74; Focusable = true; Cursor = new Cursor(StandardCursorType.Hand); AutomationProperties.SetName(this, "Oś czasu"); }
+    readonly Media.Tones? _tones; IBrush?[] _bars = [];
+    public Timeline(Media.Tones? tones = null) { _tones = tones; Height = 76; Focusable = true; Cursor = new Cursor(StandardCursorType.Hand); AutomationProperties.SetName(this, "Oś czasu"); }
 
-    public void SetPages(IReadOnlyList<AlbumPage> pages) { _pages = pages; Lay(); }
+    public void SetPages(IReadOnlyList<AlbumPage> pages) { _pages = pages; _bars = new IBrush?[(pages.Count + 1) / 2]; Lay(); }
+    /// <summary>Doszły kolory: kreski, które ich nie miały, dostają je teraz.</summary>
+    public void Recolour() { Array.Clear(_bars); InvalidateVisual(); }
     AlbumPage First(int s) => _pages[s * 2];
 
     public void Place(int spread)
@@ -70,7 +73,6 @@ public sealed class Timeline : Control
     /// <summary>Kreski pod kursorem rosną i opadają same, dopóki się nie ułożą.</summary>
     void Wake()
     {
-        
         if (_moving || TopLevel.GetTopLevel(this) is not { } top) { InvalidateVisual(); return; }
         _moving = true;
         void Tick(TimeSpan _)
@@ -89,7 +91,17 @@ public sealed class Timeline : Control
         top.RequestAnimationFrame(Tick);
     }
 
-    IBrush Bar(int spread) => Look.Brush(Look.Accent(First(spread).Month));
+    /// <summary>Kreska ma kolory zdjęć z tych kartek, więc zimę, morze i wieczory widać z daleka.</summary>
+    IBrush Bar(int spread)
+    {
+        if (spread < _bars.Length && _bars[spread] is { } ready) return ready;
+        var photos = _pages[spread * 2].Photos.Concat(spread * 2 + 1 < _pages.Count ? _pages[spread * 2 + 1].Photos : []);
+        var main = _tones is null ? [] : Media.Tones.Lead(photos.Select(p => _tones.Of(p.Item)).OfType<byte[]>());
+        if (main.Length == 0) return Look.Brush(Look.Line);
+        var stops = new List<Avalonia.Media.Immutable.ImmutableGradientStop>(); double at = 0;
+        foreach (var (c, part) in main) { stops.Add(new(at + part * .22, c)); stops.Add(new(at + part * .78, c)); at += part; }
+        return _bars[spread] = new Avalonia.Media.Immutable.ImmutableLinearGradientBrush(stops, 1, null, null, GradientSpreadMethod.Pad, new RelativePoint(0, 0, RelativeUnit.Relative), new RelativePoint(0, 1, RelativeUnit.Relative));
+    }
 
     public override void Render(DrawingContext c)
     {
@@ -99,7 +111,7 @@ public sealed class Timeline : Control
         for (var i = 0; i < _x.Length; i++)
         {
             var h = BarH + Grow * _tall[i];
-            using (c.PushOpacity(i == _at || _tall[i] > .5 ? 1 : .55 + .45 * _tall[i]))
+            using (c.PushOpacity(i == _at || _tall[i] > .5 ? 1 : .8 + .2 * _tall[i]))
                 c.DrawRectangle(Bar(i), null, new RoundedRect(new Rect(_x[i] - w / 2, Base - h, w, h), Math.Min(4, w / 2)));
         }
         // Lata zawsze, miesiące tam, gdzie się mieszczą.

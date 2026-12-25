@@ -190,3 +190,16 @@ public class PolishTests
     [InlineData(1, "1 zdjęcie")] [InlineData(3, "3 zdjęcia")] [InlineData(12, "12 zdjęć")] [InlineData(22, "22 zdjęcia")] [InlineData(112, "112 zdjęć")] [InlineData(0, "0 zdjęć")]
     public void Counts(int n, string s) => Assert.Equal(s, Polish.Contents(n, 0));
 }
+
+public class TonesTests : WithFolders
+{
+    [Fact]
+    public void Colours_are_read_kept_and_led_by_the_real_ones()
+    {
+        using var b = new SkiaSharp.SKBitmap(120, 90); using (var c = new SkiaSharp.SKCanvas(b)) { c.Clear(new(200, 30, 30)); c.DrawRect(0, 45, 120, 45, new() { Color = new(20, 40, 160) }); }
+        Make("a.jpg", new(2022, 1, 1)); var item = new Library(Photos, Path.Combine(Data, "x.json")).Scan().Items[0];
+        var t = new Album.Media.Tones(Data); t.Learn(item, b); t.Save();
+        var tone = new Album.Media.Tones(Data).Of(item)!; Assert.Equal(108, tone.Length); Assert.Equal(200, tone[0]); Assert.Equal(160, tone[^1]);
+        var lead = Album.Media.Tones.Lead([tone]); Assert.Contains(lead, l => l.C.R > 150 && l.C.B < 80); Assert.Contains(lead, l => l.C.B > 130 && l.C.R < 60);
+    }
+}

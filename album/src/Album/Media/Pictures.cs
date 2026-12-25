@@ -21,9 +21,11 @@ public sealed class Pictures : IDisposable
     static long _quietUntil;
     CancellationTokenSource _fill = new();
 
-    public Pictures(string dataDir) { _dir = Path.Combine(dataDir, "miniatury"); Directory.CreateDirectory(_dir); }
+    public Pictures(string dataDir) { _dir = Path.Combine(dataDir, "miniatury"); Directory.CreateDirectory(_dir); Tones = new Tones(dataDir); }
 
-    static string Id(MediaItem i) => $"{i.Key}|{i.MTimeTicks}";
+    public Tones Tones { get; }
+
+    static string Id(MediaItem i) => Tones.Id(i);
     string CacheFile(MediaItem i)
     {
         var h = Convert.ToHexString(SHA1.HashData(Encoding.UTF8.GetBytes(Id(i))));
@@ -70,6 +72,7 @@ public sealed class Pictures : IDisposable
         {
             using var sk = Small(i);
             if (sk is null) return null;
+            Tones.Learn(i, sk);
             var pic = Decoder.ToAvalonia(sk);
             lock (_lock)
             {
@@ -124,9 +127,11 @@ public sealed class Pictures : IDisposable
                     while (!stop.IsCancellationRequested && (_running > 0 || Environment.TickCount64 < Interlocked.Read(ref _quietUntil))) Thread.Sleep(60);
                     if (stop.IsCancellationRequested) return;
                     var f = CacheFile(i);
-                    if (i.Broken || File.Exists(f)) continue;
-                    Make(i, f)?.Dispose();
+                    if (i.Broken) continue;
+                    if (File.Exists(f)) { if (Tones.Of(i) is null) Tones.LearnFrom(i, f); continue; }
+                    using var b = Make(i, f); if (b is not null) Tones.Learn(i, b);
                 }
+                Tones.Save();
             }) { IsBackground = true, Priority = ThreadPriority.Lowest, Name = "miniatury" }.Start();
     }
 
@@ -137,5 +142,5 @@ public sealed class Pictures : IDisposable
         catch (Exception e) when (e is IOException or UnauthorizedAccessException or ImageMagick.MagickException) { return null; }
     });
 
-    public void Dispose() => _fill.Cancel();
+    public void Dispose() { _fill.Cancel(); Tones.Save(); }
 }

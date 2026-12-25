@@ -17,7 +17,7 @@ public sealed class MainWindow : Window
     readonly UserData _user; readonly Pictures _pictures;
     readonly Grid _root = new() { RowDefinitions = new RowDefinitions("Auto,*,Auto") };
     readonly Panel _layers = new();
-    readonly SpreadView _spread; readonly Timeline _time = new() { Margin = new Thickness(28, 0, 28, 8) }; readonly Glow _glow = new();
+    readonly SpreadView _spread; readonly Timeline _time; readonly Preview _peek; readonly Glow _glow = new();
     readonly Panel _middle = new() { ClipToBounds = false };
     readonly TextBlock _status = new() { VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(12, 0), FontSize = 13 };
     readonly Button _whole, _loved, _show, _more, _back, _on, _size;
@@ -49,7 +49,10 @@ public sealed class MainWindow : Window
         _spread = new SpreadView(user, _pictures, OpenPhoto);
         _spread.Moved += OnMoved; _spread.Settled += Light;
         _spread.FavoriteChanged += () => _favDirty = true;
-        _time.Chosen += i => _spread.GoTo(i);
+        _time = new Timeline(_pictures.Tones) { Margin = new Thickness(28, 0, 28, 8) }; _peek = new Preview(_pictures);
+        _time.Chosen += i => { _peek.Show(-1, 0, 0, [], ""); _spread.GoTo(i); };
+        _time.Hovered += (i, x) => _peek.Show(i, x + 28, _root.Bounds.Width, _spread.Pages, i < 0 ? "" : Where(_spread.Pages[i * 2], _spread.Pages.ElementAtOrDefault(i * 2 + 1)));
+        _pictures.Tones.Changed += () => Dispatcher.UIThread.Post(_time.Recolour, DispatcherPriority.Background);
 
         _whole = Make("Album", () => ShowLoved(false)); _loved = Make("Ulubione", () => ShowLoved(true));
         foreach (var b in new[] { _whole, _loved }) b.Classes.Add("karta");
@@ -78,8 +81,8 @@ public sealed class MainWindow : Window
         _line[!Border.BackgroundProperty] = Res("SystemControlHighlightAccentBrush"); _status[!TextBlock.ForegroundProperty] = Res("Cichy");
 
         var head = new Panel { Children = { top, _where } };
-        Grid.SetRow(stage, 1); Grid.SetRow(_time, 2); Grid.SetRow(_note, 1);
-        _root.Children.Add(head); _root.Children.Add(stage); _root.Children.Add(_time); _root.Children.Add(_note);
+        Grid.SetRow(stage, 1); Grid.SetRow(_time, 2); Grid.SetRow(_note, 1); Grid.SetRow(_peek, 1);
+        _root.Children.Add(head); _root.Children.Add(stage); _root.Children.Add(_time); _root.Children.Add(_note); _root.Children.Add(_peek);
         _layers.Children.Add(_glow); _layers.Children.Add(_root);
         // Przyciski okna leżą nad wszystkim, także nad powiększonym zdjęciem.
         _frameTheme = new ThemeVariantScope { Child = _frame, HorizontalAlignment = HorizontalAlignment.Right, VerticalAlignment = VerticalAlignment.Top, ZIndex = 20 }; _layers.Children.Add(_frameTheme);
@@ -292,14 +295,14 @@ public sealed class MainWindow : Window
         _back.IsVisible = _on.IsVisible = any;
         _back.IsEnabled = _spread.Spread > 0; _on.IsEnabled = _spread.Spread < _spread.SpreadCount - 1;
         if (_all.Count > 0 || _library is null) _status.Text = any ? Polish.Contents(_shown.Count(i => i.Kind == MediaKind.Photo), _shown.Count(i => i.Kind == MediaKind.Film)) : "";
-        _where.Text = any ? Where() : "";
+        _where.Text = any ? Where(_spread.LeftPage, _spread.RightPage) : "";
         Dispatcher.UIThread.Post(Underline, DispatcherPriority.Loaded);
     }
 
     /// <summary>Jaki to czas: „Lipiec 2023” albo „Lipiec i sierpień 2023”.</summary>
-    string Where()
+    static string Where(AlbumPage? l, AlbumPage? r)
     {
-        var l = _spread.LeftPage ?? _spread.RightPage; var r = _spread.RightPage ?? l; if (l is null) return "";
+        l ??= r; r ??= l; if (l is null) return "";
         if (l.Year == r!.Year && l.Month == r.Month) return Polish.MonthTitle(l.Year, l.Month);
         var end = $"{Polish.Months[r.Month - 1]} {r.Year}"; var start = Polish.MonthTitle(l.Year, l.Month);
         return (l.Year == r.Year ? start[..^5] : start) + " i " + end;
