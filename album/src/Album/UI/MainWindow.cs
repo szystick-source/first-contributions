@@ -52,8 +52,8 @@ public sealed class MainWindow : Window
         top.Children.Add(left); top.Children.Add(right); top.Children.Add(_status);
 
         var bottom = new Grid { ColumnDefinitions = new ColumnDefinitions("Auto,*,Auto"), Margin = new Thickness(20, 0, 20, 14) };
-        Grid.SetColumn(_months, 1); Grid.SetColumn(_later, 2);
-        bottom.Children.Add(_earlier); bottom.Children.Add(_months); bottom.Children.Add(_later);
+        var months = new Viewbox { Child = _months, StretchDirection = StretchDirection.DownOnly, Margin = new Thickness(8, 0) }; Grid.SetColumn(months, 1); Grid.SetColumn(_later, 2);
+        bottom.Children.Add(_earlier); bottom.Children.Add(months); bottom.Children.Add(_later);
 
         _note = new Border { Background = Look.Brush(Look.TableInk), CornerRadius = new CornerRadius(6), Padding = new Thickness(16, 8), HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Bottom, Margin = new Thickness(0, 0, 0, 10), IsVisible = false };
 

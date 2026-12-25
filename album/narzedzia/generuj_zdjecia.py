@@ -2,6 +2,7 @@
 """Tworzy sztuczne zdjęcia i filmiki udające iPhone'a. Żadne nie jest prawdziwe.
 
   generuj_zdjecia.py KATALOG            mały zestaw (ok. 90 zdjęć HEIC/JPG, filmiki, przypadki trudne)
+  generuj_zdjecia.py KATALOG --probki   maleńkie pliki dla testów
   generuj_zdjecia.py KATALOG --duzo N   N zdjęć 12 Mpx do pomiaru szybkości
 Wymaga: pillow, pillow-heif, piexif, numpy, ffmpeg.
 """
@@ -111,6 +112,13 @@ def many(out, count):
         t = start + dt.timedelta(minutes=i * 8 * 365.25 * 1440 / count); ext, data = base[(i * 7) % 12]
         with open(f'{out}/IMG_{i:05}.{ext}', 'wb') as f: f.write(data.replace(b'2000:01:01 00:00:00', t.strftime('%Y:%m:%d %H:%M:%S').encode()) + b'\0' * (i % 997))
 
+def samples(out):
+    img = Image.new('RGB', (240, 320), (0, 0, 255)); img.paste((255, 0, 0), (0, 0, 120, 160)); t = dt.datetime(2023, 7, 14, 18, 20)
+    save(img, out + '/pion.HEIC', t, 6)
+    with open(out + '/ogon.HEIC', 'wb') as f: f.write(open(out + '/pion.HEIC', 'rb').read() + b'\0' * 77)
+    film(out + '/film.MOV', img, dt.datetime(2023, 7, 14, 23, 50), 1, rotate=-90)
+
 if __name__ == '__main__':
     os.makedirs(sys.argv[1], exist_ok=True)
+    if '--probki' in sys.argv: samples(sys.argv[1]); sys.exit()
     many(sys.argv[1], int(sys.argv[3])) if '--duzo' in sys.argv else small(sys.argv[1])

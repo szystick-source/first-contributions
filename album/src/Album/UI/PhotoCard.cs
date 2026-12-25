@@ -54,12 +54,14 @@ public sealed class PhotoFace : Control
     {
         _item = item; _month = month;
         Focusable = true; Cursor = new Cursor(StandardCursorType.Hand);
-        RenderOptions.SetBitmapInterpolationMode(this, BitmapInterpolationMode.HighQuality);
+        Quick = false;
         AutomationProperties.SetName(this, (item.Kind == MediaKind.Film ? "Filmik, " : "Zdjęcie, ") + Polish.Day(item.Taken));
         _pic = pictures.Ready(item);
         if (item.Broken) _failed = true;
         else if (_pic is null) _ = Load(pictures);
     }
+
+    public bool Quick { set { RenderOptions.SetBitmapInterpolationMode(this, value ? BitmapInterpolationMode.LowQuality : BitmapInterpolationMode.HighQuality); InvalidateVisual(); } }
 
     async Task Load(Pictures pictures)
     {

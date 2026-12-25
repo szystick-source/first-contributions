@@ -75,9 +75,16 @@ public sealed class SpreadView : Canvas
 
     void After() { BuildTabs(); _cover.InvalidateVisual(); Prefetch(); Moved?.Invoke(); }
 
+    /// <summary>W ruchu zdjęcia idą szybszym filtrem; po ułożeniu kartki wraca pełna jakość.</summary>
+    void Quick(bool on)
+    {
+        foreach (var l in _layers.OfType<PageView>()) foreach (var card in l.Children.OfType<PhotoCard>()) foreach (var f in card.Children.OfType<PhotoFace>()) f.Quick = on;
+    }
+
     void Prefetch()
     {
-        foreach (var s in new[] { 1, -1, 2, -2 })
+        // Od najdalszych do obecnych: ostatnie zgłoszone wczytuje się pierwsze.
+        foreach (var s in new[] { -2, 2, -1, 1, 0 })
             for (var i = 0; i < 2; i++)
                 if (_pages.ElementAtOrDefault((_spread + s) * 2 + i) is { } p)
                     foreach (var x in p.Photos) if (!x.Item.Broken) _ = _pictures.Get(x.Item);
@@ -103,6 +110,7 @@ public sealed class SpreadView : Canvas
         var turnFront = new Rotate3DTransform { Depth = 2600, CenterX = forward ? -Paginator.PageW / 2 : Paginator.PageW / 2 };
         var turnBack = new Rotate3DTransform { Depth = 2600, CenterX = forward ? Paginator.PageW / 2 : -Paginator.PageW / 2 };
         front.RenderTransform = turnFront; back.RenderTransform = turnBack; back.IsVisible = false;
+        Quick(true); Pictures.Quiet();
         front.IsHitTestVisible = back.IsHitTestVisible = false;
         After();
 
@@ -126,6 +134,7 @@ public sealed class SpreadView : Canvas
         void Settle()
         {
             Children.Remove(front); _layers.Remove(front);
+            Quick(false);
             back.RenderTransform = null; back.IsVisible = true; back.IsHitTestVisible = true;
         }
         top.RequestAnimationFrame(Tick);
@@ -143,7 +152,7 @@ public sealed class SpreadView : Canvas
             var (year, spread) = years[n];
             // Minione lata leżą już przewrócone po lewej, przyszłe czekają po prawej.
             var left = spread <= _spread;
-            var month = _pages.First(p => p.Year == year).Month;
+            var month = (year * 5 + 1) % 12 + 1; // każdy rok ma własny karton zakładki
             var tab = new YearTab(year, year == here ? (RightPage ?? LeftPage)!.Month : month, year == here, left, Math.Max(20, step - 6));
             tab.Chosen += () => GoTo(spread);
             SetLeft(tab, left ? M - 4 - tab.Width : M + 2 * Paginator.PageW + 4);

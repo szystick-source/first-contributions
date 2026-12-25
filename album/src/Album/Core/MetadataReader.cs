@@ -46,7 +46,7 @@ public static partial class MetadataReader
             Size = file.Length,
             MTimeTicks = file.LastWriteTimeUtc.Ticks,
             Kind = kind,
-            Taken = (kind == MediaKind.Film ? AppleFilmDate(stream) : null) ?? TakenFrom(meta) ?? FromName(file.Name) ?? Earlier(file.LastWriteTime, file.CreationTime),
+            Taken = (kind == MediaKind.Film ? AppleFilmDate(stream) : null) ?? TakenFrom(meta) ?? (IsHeic(file.Name) ? HeicDate(stream) : null) ?? FromName(file.Name) ?? Earlier(file.LastWriteTime, file.CreationTime),
             Width = w, Height = h, Seconds = seconds,
             Broken = kind == MediaKind.Photo && w == 0,
         };
@@ -132,6 +132,19 @@ public static partial class MetadataReader
         }
         catch (IOException) { }
         return null;
+    }
+
+    /// <summary>Drugie podejście: część plików HEIC ma dodatkowe bajty, na których ogólny czytnik się poddaje.</summary>
+    static DateTime? HeicDate(Stream s)
+    {
+        try
+        {
+            s.Position = 0;
+            using var img = new MagickImage(); img.Ping(s);
+            var text = img.GetExifProfile()?.GetValue(ExifTag.DateTimeOriginal)?.Value;
+            return DateTime.TryParseExact(text?.TrimEnd('\0', ' '), "yyyy:MM:dd HH:mm:ss", CultureInfo.InvariantCulture, DateTimeStyles.None, out var t) && Sane(t) ? t : null;
+        }
+        catch (MagickException) { return null; }
     }
 
     static bool Sane(DateTime t) => t.Year >= 1990 && t < DateTime.Now.AddDays(2);

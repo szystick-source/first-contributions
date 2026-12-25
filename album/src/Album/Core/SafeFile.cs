@@ -6,7 +6,7 @@ public static class SafeFile
     public static void Write(string path, byte[] data)
     {
         System.IO.Directory.CreateDirectory(Path.GetDirectoryName(path)!);
-        var tmp = path + ".nowy";
+        var tmp = $"{path}.{Environment.CurrentManagedThreadId}.nowy";
         using (var f = new FileStream(tmp, FileMode.Create, FileAccess.Write))
         {
             f.Write(data);

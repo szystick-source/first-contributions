@@ -15,7 +15,10 @@ public sealed class Pictures : IDisposable
     readonly Dictionary<string, (Bitmap Pic, LinkedListNode<string> Node)> _ready = [];
     readonly LinkedList<string> _age = new();
     readonly Dictionary<string, Task<Bitmap?>> _loading = [];
-    readonly SemaphoreSlim _slots = new(Math.Clamp(Environment.ProcessorCount - 1, 1, 4));
+    readonly int _slots = Math.Clamp(Environment.ProcessorCount - 1, 1, 4);
+    readonly Stack<Action> _waiting = new();
+    int _running;
+    static long _quietUntil;
     CancellationTokenSource _fill = new();
 
     public Pictures(string dataDir) { _dir = Path.Combine(dataDir, "miniatury"); Directory.CreateDirectory(_dir); }
@@ -43,26 +46,45 @@ public sealed class Pictures : IDisposable
         lock (_lock)
         {
             if (_loading.TryGetValue(Id(i), out var t)) return t;
-            return _loading[Id(i)] = Task.Run(async () =>
-            {
-                await _slots.WaitAsync();
-                try
-                {
-                    using var sk = Small(i);
-                    if (sk is null) return null;
-                    var pic = Decoder.ToAvalonia(sk);
-                    lock (_lock)
-                    {
-                        _ready[Id(i)] = (pic, _age.AddLast(Id(i)));
-                        // Usunięte obrazy sprząta .NET, bo kartka może je jeszcze pokazywać.
-                        while (_age.Count > Keep) { _ready.Remove(_age.First!.Value); _age.RemoveFirst(); }
-                    }
-                    return pic;
-                }
-                finally { lock (_lock) _loading.Remove(Id(i)); _slots.Release(); }
-            });
+            var done = new TaskCompletionSource<Bitmap?>(TaskCreationOptions.RunContinuationsAsynchronously);
+            // Stos, nie kolejka: przy szybkim kartkowaniu najpierw to, na co patrzysz teraz.
+            _waiting.Push(() => done.SetResult(Load(i)));
+            if (_running < _slots) { _running++; Task.Run(Work); }
+            return _loading[Id(i)] = done.Task;
         }
     }
+
+    void Work()
+    {
+        while (true)
+        {
+            Action job;
+            lock (_lock) { if (!_waiting.TryPop(out job!)) { _running--; return; } }
+            job();
+        }
+    }
+
+    Bitmap? Load(MediaItem i)
+    {
+        try
+        {
+            using var sk = Small(i);
+            if (sk is null) return null;
+            var pic = Decoder.ToAvalonia(sk);
+            lock (_lock)
+            {
+                _ready[Id(i)] = (pic, _age.AddLast(Id(i)));
+                // Usunięte obrazy sprząta .NET, bo kartka może je jeszcze pokazywać.
+                while (_age.Count > Keep) { _ready.Remove(_age.First!.Value); _age.RemoveFirst(); }
+            }
+            return pic;
+        }
+        catch (Exception) { return null; } // jedno dziwne zdjęcie nie może zatrzymać pozostałych
+        finally { lock (_lock) _loading.Remove(Id(i)); }
+    }
+
+    /// <summary>Praca w tle ustępuje przewracaniu kartek.</summary>
+    public static void Quiet() => Interlocked.Exchange(ref _quietUntil, Environment.TickCount64 + 1500);
 
     SKBitmap? Small(MediaItem i)
     {
@@ -93,16 +115,19 @@ public sealed class Pictures : IDisposable
     {
         _fill.Cancel();
         var stop = (_fill = new CancellationTokenSource()).Token;
-        new Thread(() =>
-        {
-            foreach (var i in items)
+        var todo = new System.Collections.Concurrent.ConcurrentQueue<MediaItem>(items.Reverse()); // najnowsze najpierw
+        for (var n = Math.Max(1, Environment.ProcessorCount / 2); n > 0; n--)
+            new Thread(() =>
             {
-                if (stop.IsCancellationRequested) return;
-                var f = CacheFile(i);
-                if (i.Broken || File.Exists(f)) continue;
-                Make(i, f)?.Dispose();
-            }
-        }) { IsBackground = true, Priority = ThreadPriority.Lowest, Name = "miniatury" }.Start();
+                while (todo.TryDequeue(out var i))
+                {
+                    while (!stop.IsCancellationRequested && (_running > 0 || Environment.TickCount64 < Interlocked.Read(ref _quietUntil))) Thread.Sleep(60);
+                    if (stop.IsCancellationRequested) return;
+                    var f = CacheFile(i);
+                    if (i.Broken || File.Exists(f)) continue;
+                    Make(i, f)?.Dispose();
+                }
+            }) { IsBackground = true, Priority = ThreadPriority.Lowest, Name = "miniatury" }.Start();
     }
 
     /// <summary>Duża wersja do oglądania na całym oknie.</summary>

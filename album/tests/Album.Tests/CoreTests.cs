@@ -105,6 +105,28 @@ public class DecoderTests : WithFolders
     }
 }
 
+/// <summary>Małe sztuczne pliki w formatach iPhone'a, zrobione przez narzedzia/generuj_zdjecia.py --probki.</summary>
+public class IPhoneFileTests : WithFolders
+{
+    MediaItem Take(string name) { File.Copy(Path.Combine(AppContext.BaseDirectory, "probki", name), Path.Combine(Photos, name)); return Lib().Scan().Items.Single(); }
+
+    [Theory] [InlineData("pion.HEIC")] [InlineData("ogon.HEIC")] // ogon: dodatkowe bajty na końcu pliku
+    public void Heic_opens_upright_with_date(string name)
+    {
+        var i = Take(name);
+        Assert.Equal(new DateTime(2023, 7, 14, 18, 20, 0), i.Taken); Assert.False(i.Broken); Assert.True(i.Height > i.Width);
+        using var b = Decoder.Photo(i.FullPath, 200)!;
+        Assert.True(b.Height > b.Width); var c = b.GetPixel(b.Width / 10, b.Height / 10); Assert.True(c.Red > 180 && c.Blue < 90, $"{c}");
+    }
+
+    [Fact]
+    public void Film_uses_iphone_local_time_and_rotation()
+    {
+        var i = Take("film.MOV");
+        Assert.Equal(new DateTime(2023, 7, 14, 23, 50, 0), i.Taken); Assert.Equal(MediaKind.Film, i.Kind); Assert.True(i.Height > i.Width); Assert.InRange(i.Seconds, 0.9, 1.2);
+    }
+}
+
 public class PaginatorTests : WithFolders
 {
     static List<MediaItem> Many(int n)
