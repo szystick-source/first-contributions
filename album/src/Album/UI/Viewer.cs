@@ -17,14 +17,14 @@ public sealed class Viewer : ThemeVariantScope
 {
     readonly UserData _user; readonly Pictures _pictures; readonly IReadOnlyList<MediaItem> _items; readonly bool _show;
     readonly Panel _all = new();
-    readonly Glow _glow = new() { Base = Color.Parse("#101216"), Strength = .5 };
+    readonly Glow _glow = new() { Base = Color.Parse("#161616"), Strength = .32 };
     readonly BigPhoto _photo;
     readonly Panel _chrome = new();
     readonly TextBlock _day = new() { FontSize = 15, FontWeight = FontWeight.SemiBold, VerticalAlignment = VerticalAlignment.Center }, _count = new() { FontSize = 13, VerticalAlignment = VerticalAlignment.Center, Foreground = Soft };
     readonly TextBlock _trouble = new() { FontSize = 18, TextAlignment = TextAlignment.Center, HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center, IsHitTestVisible = false };
     readonly Panel _under = new() { VerticalAlignment = VerticalAlignment.Bottom, HorizontalAlignment = HorizontalAlignment.Center, Margin = new Thickness(0, 0, 0, 10) };
     readonly Border _tape; readonly FilmStrip _strip; readonly Scrub _scrub = new() { VerticalAlignment = VerticalAlignment.Center };
-    readonly StackPanel _player; readonly Button _heart, _live, _play, _prev, _nxt;
+    readonly StackPanel _player; readonly Button _heart, _live, _play, _prev, _nxt, _like; readonly SimilarPane _similar; bool _likeUp; double _room;
     readonly Border _hint; readonly TextBlock _slideWords = new() { FontSize = 26, FontWeight = FontWeight.SemiBold, Foreground = Brushes.White, TextAlignment = TextAlignment.Center, TextWrapping = TextWrapping.Wrap };
     readonly DispatcherTimer _next = new() { Interval = SlideTime }, _idle = new() { Interval = TimeSpan.FromSeconds(2.6) }, _clock = new() { Interval = TimeSpan.FromMilliseconds(100) };
     static readonly IBrush Soft = Look.Brush(Color.Parse("#B4BAC4"));
@@ -50,7 +50,8 @@ public sealed class Viewer : ThemeVariantScope
         _heart = Tool(Icons.Heart, "Dodaj do ulubionych", ToggleHeart);
         _live = Tool(Icons.Live, "Pokaż ruch", () => { if (Current.MotionPath is { } m) Play(m, _turn); }, "Pokaż ruch");
         var run = Tool(Icons.Play, "Pokaz od tego zdjęcia", () => ShowWanted?.Invoke());
-        Tools.Children.Add(_live); Tools.Children.Add(run); Tools.Children.Add(_heart);
+        _like = Tool(Icons.Similar, "Podobne chwile", () => Similar(!_likeUp), "Podobne"); ToolTip.SetTip(_like, "Pokaż podobne zdjęcia z innych dni (P)"); _similar = new SimilarPane(items, pictures); _similar.Chosen += i => { Focus(); Jump(i); };
+        Tools.Children.Add(_live); Tools.Children.Add(_like); Tools.Children.Add(run); Tools.Children.Add(_heart);
         var top = new DockPanel { Height = 44, VerticalAlignment = VerticalAlignment.Top, Background = Brushes.Transparent, Margin = new Thickness(12, 0, frameWidth + 14, 0) };
         var left = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 12, Children = { back, _day, _count } }; DockPanel.SetDock(left, Dock.Left); DockPanel.SetDock(Tools, Dock.Right);
         top.Children.Add(left); top.Children.Add(Tools); top.Children.Add(new Panel()); Bar = top;
@@ -70,7 +71,7 @@ public sealed class Viewer : ThemeVariantScope
 
         _all.Children.Add(_glow); _all.Children.Add(_photo); _all.Children.Add(_trouble);
         if (show) { _under.Margin = new Thickness(60, 0, 60, 36); _all.Children.Add(_under); }
-        else { foreach (var c in new Control[] { _prev, _nxt, top, _under, _player, _tape }) _chrome.Children.Add(c); _all.Children.Add(_chrome); }
+        else { foreach (var c in new Control[] { _prev, _nxt, top, _under, _player, _tape, _similar }) _chrome.Children.Add(c); _all.Children.Add(_chrome); }
         _all.Children.Add(_hint); Child = _all;
 
         _next.Tick += (_, _) => Step(1); _idle.Tick += (_, _) => Rest();
@@ -78,7 +79,7 @@ public sealed class Viewer : ThemeVariantScope
         AddHandler(PointerMovedEvent, (_, e) =>
         {
             var p = e.GetPosition(this); var moved = last is { } l && Math.Abs(p.X - l.X) + Math.Abs(p.Y - l.Y) > 3; if (last is null || moved) last = p; if (!moved) return;
-            Wake(); if (!_show) Tape(p.Y > Bounds.Height - (_tape.IsVisible ? 92 : 26));
+            Wake(); if (!_show) Tape(!_likeUp && p.Y > Bounds.Height - (_tape.IsVisible ? 92 : 26));
         }, Avalonia.Interactivity.RoutingStrategies.Tunnel);
         PointerPressed += (_, e) => { if (_show) Step(1); };
         PointerWheelChanged += (_, e) => { if (!_show) { Wake(); _photo.ZoomTo(_photo.Zoom * Math.Pow(1.28, e.Delta.Y), e.GetPosition(_photo)); } };
@@ -132,7 +133,7 @@ public sealed class Viewer : ThemeVariantScope
     void Rest()
     {
         _idle.Stop();
-        if (!_show && (_under.IsKeyboardFocusWithin || Bar.IsPointerOver || _tape.IsVisible || _prev.IsPointerOver || _nxt.IsPointerOver || _player.IsPointerOver)) return;
+        if (!_show && (_under.IsKeyboardFocusWithin || Bar.IsPointerOver || _tape.IsVisible || _prev.IsPointerOver || _nxt.IsPointerOver || _player.IsPointerOver || _likeUp)) return;
         _awake = false; Cursor = new Cursor(StandardCursorType.None); if (_show) Anim.Run(_hint, 500, t => _hint.Opacity = 1 - t); else Fade(0);
     }
     Anim? _fade;
@@ -148,6 +149,19 @@ public sealed class Viewer : ThemeVariantScope
         if (up == _tapeUp) return;
         _tapeUp = up; var move = (TranslateTransform)_tape.RenderTransform!; var from = move.Y; _tape.IsVisible = true; _taping?.Stop();
         _taping = Anim.Run(_tape, 260, t => { move.Y = from + ((up ? 0 : 90) - from) * t; _player.RenderTransform = new TranslateTransform { Y = (move.Y - 90) * .84 }; if (!_under.IsKeyboardFocusWithin) _under.Opacity = move.Y / 90; }, () => { if (!up) _tape.IsVisible = false; });
+    }
+
+    Anim? _liking;
+    /// <summary>Panel z boku odsuwa zdjęcie, zamiast je zasłaniać.</summary>
+    void Similar(bool up)
+    {
+        Wake(); _likeUp = up; _like.Classes.Set("tu", up); _similar.IsVisible = true; if (up) { _similar.Show(_at); Tape(false); }
+        double from = _room, to = up ? SimilarPane.Wide + 12 : 0; _liking?.Stop();
+        _liking = Anim.Run(_similar, 340, t =>
+        {
+            _room = from + (to - from) * t; _similar.Shift.X = SimilarPane.Wide + 20 - _room * (SimilarPane.Wide + 20) / (SimilarPane.Wide + 12);
+            _photo.Pad = new Thickness(28, 58, 28 + _room, 66); _photo.InvalidateVisual(); _nxt.Margin = new Thickness(0, 60, _room, 120); _under.Margin = new Thickness(0, 0, _room, 10); _player.Margin = new Thickness(0, 0, _room, 58);
+        }, () => { if (!up) _similar.IsVisible = false; }, Anim.Slow);
     }
 
     // ---------- chodzenie ----------
@@ -179,7 +193,8 @@ public sealed class Viewer : ThemeVariantScope
         if (e.Source is TextBox) return;
         switch (e.Key)
         {
-            case Key.Escape: if (_photo.Zoom > 1) _photo.ZoomTo(1); else Close(); break;
+            case Key.P when !_show: Similar(!_likeUp); break;
+            case Key.Escape: if (_likeUp) Similar(false); else if (_photo.Zoom > 1) _photo.ZoomTo(1); else Close(); break;
             case Key.Right or Key.PageDown: Step(1); break;
             case Key.Left or Key.PageUp: Step(-1); break;
             case Key.Add or Key.OemPlus: _photo.ZoomTo(_photo.Zoom * 1.5); break;
@@ -193,7 +208,7 @@ public sealed class Viewer : ThemeVariantScope
     async void Load(int by)
     {
         var turn = ++_turn; var item = Current; _next.Stop(); StopFilm(); _paused = _ended = false; _trouble.Text = "";
-        _day.Text = Polish.Day(item.Taken); _count.Text = $"{_at + 1} z {_items.Count}"; _strip.Go(_at);
+        _day.Text = Polish.Day(item.Taken); _count.Text = $"{_at + 1} z {_items.Count}"; _strip.Go(_at); if (_likeUp) _similar.Show(_at);
         _prev.IsVisible = _at > 0; _nxt.IsVisible = _at < _items.Count - 1; _live.IsVisible = item.MotionPath is not null && item.Kind == MediaKind.Photo; _player.IsVisible = item.Kind == MediaKind.Film;
         _scrub.Value = 0; PlayFace(); HeartFace(); Words(item);
         if (by == 0) _ = 0; else if (_pictures.Ready(item) is null && !item.Broken) await Task.WhenAny(_pictures.Get(item), Task.Delay(250));

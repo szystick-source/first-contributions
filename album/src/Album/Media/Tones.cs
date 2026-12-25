@@ -61,6 +61,20 @@ public sealed class Tones
         return tone;
     }
 
+    /// <summary>Jak bardzo różnią się dwa zdjęcia: każda plama z plamą w tym samym miejscu. Lustrzane odbicie też się liczy, bo to ta sama scena.</summary>
+    public static double Far(byte[] a, byte[] b)
+    {
+        double same = 0, flip = 0;
+        for (var y = 0; y < N; y++) for (var x = 0; x < N; x++) { var i = (y * N + x) * 3; same += Spot(a, i, b, i); flip += Spot(a, i, b, (y * N + N - 1 - x) * 3); }
+        return Math.Sqrt(Math.Min(same, flip * 1.1) / (N * N));
+        // Oko mocniej widzi różnicę barwy niż jasności.
+        static double Spot(byte[] a, int i, byte[] b, int j)
+        {
+            double r = a[i] - b[j], g = a[i + 1] - b[j + 1], u = a[i + 2] - b[j + 2], light = (r + g + u) / 3;
+            return light * light + 1.6 * ((r - light) * (r - light) + (g - light) * (g - light) + (u - light) * (u - light));
+        }
+    }
+
     void Tell() { Interlocked.Exchange(ref _told, Environment.TickCount64); Changed?.Invoke(); if (Volatile.Read(ref _fresh) > 400) Save(); }
 
     public void Save()

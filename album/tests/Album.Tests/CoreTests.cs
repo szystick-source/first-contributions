@@ -203,4 +203,13 @@ public class TonesTests : WithFolders
         var tone = new Album.Media.Tones(Data).Of(item)!; Assert.Equal(108, tone.Length); Assert.Equal(200, tone[0]); Assert.Equal(160, tone[^1]);
         var lead = Album.Media.Tones.Lead([tone]); Assert.Contains(lead, l => l.C.R > 150 && l.C.B < 80); Assert.Contains(lead, l => l.C.B > 130 && l.C.R < 60);
     }
+
+    [Fact]
+    public void Similar_moments_come_from_other_days_closest_first()
+    {
+        var t = new Album.Media.Tones(Data); var items = new List<MediaItem>();
+        void Add(string n, DateTime d, byte r, byte b) { var i = Item(n, d); using var p = new SkiaSharp.SKBitmap(60, 60); p.Erase(new(r, 90, b)); t.Learn(i, p); items.Add(i); }
+        Add("a.jpg", new(2023, 7, 1, 12, 0, 0), 240, 40); Add("seria.jpg", new(2023, 7, 1, 12, 1, 0), 240, 40); Add("dalej.jpg", new(2021, 8, 1), 215, 60); Add("blisko.jpg", new(2022, 8, 1), 238, 44); Add("inne.jpg", new(2022, 9, 1), 20, 230);
+        Assert.Equal([3, 2], Album.UI.SimilarPane.Find(items, 0, t));
+    }
 }

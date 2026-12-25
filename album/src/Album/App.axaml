@@ -56,6 +56,7 @@
     <Style Selector="Button.nawig:pressed"><Setter Property="RenderTransform" Value="scale(1)" /><Setter Property="Opacity" Value="0.8" /></Style>
     <Style Selector="Button.nawig.tu"><Setter Property="Background" Value="{DynamicResource Najazd}" /></Style>
     <Style Selector="Button.rok"><Setter Property="Height" Value="34" /><Setter Property="Padding" Value="13,0" /></Style>
+    <Style Selector="Button.tu"><Setter Property="Background" Value="{DynamicResource Najazd}" /></Style>
     <Style Selector="Button.lubiane"><Setter Property="Foreground" Value="#FF3B57" /></Style>
 
     <!-- Strzałka reaguje na całej wysokości obok zdjęć, więc nie trzeba w nią celować. -->
