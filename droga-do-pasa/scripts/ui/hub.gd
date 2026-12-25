@@ -48,7 +48,7 @@ func refresh() -> void:
 	match mode:
 		"event":
 			_event()
-		"fight":
+		"fight", "cut":
 			_fight_week()
 		"perks":
 			_perks()

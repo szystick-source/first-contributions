@@ -27,6 +27,9 @@ func _ready() -> void:
 	_setup_inputs()
 	_setup_theme()
 	_setup_post()
+	_setup_fps()
+	if args.has("fps"):
+		fps_label.visible = true
 	if args.has("shot"):
 		_shot_frames = int(args.get("frames", "90"))
 	get_tree().root.theme = theme
@@ -51,6 +54,8 @@ func _boot() -> void:
 			goto("res://scripts/fight/fight_scene.gd")
 		"autocareer":
 			goto("res://scripts/ui/autopilot.gd")
+		"soundtest":
+			goto("res://tests/sound_test.gd")
 		"hub":
 			career = Career.new()
 			career.create("Kacper Nowak", "Żbik", 2, "muay thai", {"skin": Pal.SKIN3, "hair": 2, "hair_col": Pal.PINK, "beard": 1, "tattoo": 3, "shorts": Pal.TEAL, "shorts2": Pal.BLACK}, 5)
@@ -85,6 +90,7 @@ func _exit_tree() -> void:
 
 
 func _process(_d: float) -> void:
+	_update_fps()
 	_frames += 1
 	if args.get("scene", "") == "perf" and _frames > 60 and not _quitting:
 		fps_log.append(_d)
@@ -291,3 +297,28 @@ func quit_game(code := 0) -> void:
 	# wątek audio zwalnia odtwarzanie asynchronicznie — chwila oddechu przed wyjściem
 	await get_tree().create_timer(0.25, true, false, true).timeout
 	get_tree().quit(code)
+
+
+# ------------------------------------------------------------------ licznik FPS (F3)
+var fps_label: Label
+
+func _setup_fps() -> void:
+	var layer := CanvasLayer.new()
+	layer.layer = 99  # pod filtrem palety, więc też w pikselach i palecie
+	add_child(layer)
+	fps_label = Label.new()
+	fps_label.theme = theme
+	fps_label.position = Vector2(2, 258)
+	fps_label.add_theme_color_override("font_color", Pal.c(Pal.TEAL_L))
+	fps_label.visible = false
+	layer.add_child(fps_label)
+
+
+func _unhandled_key_input(e: InputEvent) -> void:
+	if e is InputEventKey and e.pressed and not e.echo and e.keycode == KEY_F3:
+		fps_label.visible = not fps_label.visible
+
+
+func _update_fps() -> void:
+	if fps_label and fps_label.visible:
+		fps_label.text = "%d FPS" % Engine.get_frames_per_second()

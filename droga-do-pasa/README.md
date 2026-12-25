@@ -19,6 +19,7 @@ Scena 3D renderowana w 480×270, skalowana całkowicie (×3 w oknie 1440×810), 
 | parter: przejście / ucieczka / wstanie / poddanie | W / S / Q / E | góra / dół / Back / A |
 | poddanie (pojedynek) | J i K na zmianę | X i Y na zmianę |
 | pauza | Esc | Start |
+| licznik FPS | F3 | — |
 
 ## Testy (z linii poleceń)
 ```
