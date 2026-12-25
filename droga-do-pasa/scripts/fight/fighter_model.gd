@@ -27,6 +27,7 @@ func build(look_: Dictionary) -> void:
 	face.clear()
 	_skin_base = Pal.c(look.skin)
 	mats.skin = _mat(_skin_base)
+	mats.face = _mat(_skin_base)
 	mats.shorts = _mat(Pal.c(look.shorts))
 	mats.shorts2 = _mat(Pal.c(look.shorts2))
 	mats.gloves = _mat(Pal.c(look.gloves))
@@ -61,17 +62,17 @@ func build(look_: Dictionary) -> void:
 	var neck := _joint("neck", spine, Vector3(0, 0.56 * h, 0))
 	_capsule(neck, 0.06 * b, 0.14, Vector3(0, 0.04, 0), mats.skin)
 	var head := _joint("head", neck, Vector3(0, 0.1, 0))
-	_sphere(head, 0.125, Vector3(0.01, 0.12, 0), mats.skin, Vector3(1.0, 1.12, 0.95))
-	_box(head, Vector3(0.05, 0.05, 0.06), Vector3(0.13, 0.1, 0), mats.skin)  # nos
+	_sphere(head, 0.125, Vector3(0.01, 0.12, 0), mats.face, Vector3(1.0, 1.12, 0.95))
+	_box(head, Vector3(0.05, 0.05, 0.06), Vector3(0.13, 0.1, 0), mats.face)  # nos
 	_box(head, Vector3(0.03, 0.025, 0.05), Vector3(0.115, 0.15, 0.045), mats.dark)  # oko
 	_box(head, Vector3(0.03, 0.025, 0.05), Vector3(0.115, 0.15, -0.045), mats.dark)
 	_hair(head)
 	_beard(head)
 	# obrażenia twarzy
-	face.swell = _sphere(head, 0.05, Vector3(0.1, 0.16, 0.06), mats.swell)
-	face.swell2 = _sphere(head, 0.045, Vector3(0.1, 0.16, -0.06), mats.swell)
-	face.cut = _box(head, Vector3(0.03, 0.02, 0.09), Vector3(0.125, 0.2, 0.01), mats.blood)
-	face.blood = _box(head, Vector3(0.025, 0.09, 0.03), Vector3(0.13, 0.04, 0.0), mats.blood)
+	face.swell = _sphere(head, 0.065, Vector3(0.1, 0.16, 0.06), mats.swell)
+	face.swell2 = _sphere(head, 0.06, Vector3(0.1, 0.16, -0.06), mats.swell)
+	face.cut = _box(head, Vector3(0.04, 0.03, 0.12), Vector3(0.12, 0.21, 0.0), mats.blood)
+	face.blood = _box(head, Vector3(0.03, 0.16, 0.04), Vector3(0.135, 0.06, 0.02), mats.blood)
 	face.bruise = _box(head, Vector3(0.02, 0.05, 0.05), Vector3(0.115, 0.1, -0.07), mats.bruise)
 	for k in face:
 		face[k].visible = false
@@ -218,7 +219,7 @@ func set_damage(head_dmg: float, ground: bool) -> void:
 	face.swell2.visible = head_dmg > 62.0
 	face.blood.visible = head_dmg > 70.0
 	var t := clampf(head_dmg / 140.0, 0.0, 0.6)
-	mats.skin.albedo_color = _skin_base.lerp(Pal.c(Pal.PINK_M), t * 0.5)
+	mats.face.albedo_color = _skin_base.lerp(Pal.c(Pal.PINK_M), t * 0.6)
 	j.shadow.visible = not ground
 
 

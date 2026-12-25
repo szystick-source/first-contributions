@@ -21,4 +21,5 @@ func _ready() -> void:
 	U.focus_first(v)
 	Sfx.music("hub")
 	if Game.autopilot:
+		print("AUTO walka: tydz. %d %s %s R%d rekord %s szczebel %d" % [c.d.week, "W" if won else "P", r.method, r.round, str(c.d.record), c.d.tier])
 		get_tree().create_timer(0.1).timeout.connect(func(): Game.goto("res://scripts/ui/hub.gd"))
