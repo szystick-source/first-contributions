@@ -1,14 +1,14 @@
 namespace Album.Core;
 
-public sealed record Placed(MediaItem Item, double X, double Y, double W, double H, double Tilt);
+public sealed record Placed(MediaItem Item, double X, double Y, double W, double H);
 public sealed record AlbumPage(int Year, int Month, bool Heading, int MonthCount, IReadOnlyList<Placed> Photos);
 
 /// <summary>Rozkłada zdjęcia na kartkach: kolejno według dat, każdy miesiąc od nowej strony.</summary>
 public static class Paginator
 {
     public const double PageW = 620, PageH = 700;
-    public const double CaptionH = 46;
-    const double Side = 44, Top = 40, Bottom = 22, HeadingH = 66, Gap = 26;
+    public const double CaptionH = 40;
+    const double Side = 40, Top = 38, Bottom = 14, HeadingH = 58, Gap = 18;
     static readonly int[] Rhythm = [3, 4, 2, 5, 3, 1, 4, 2];
 
     public static List<AlbumPage> Build(IReadOnlyList<MediaItem> items)
@@ -45,20 +45,17 @@ public static class Paginator
 
         var (lines, s) = Fit(photos, best[0], w, h);
         var used = lines.Sum(r => r.H * s + CaptionH) + Gap * 0.5 * (lines.Count - 1);
-        var y = top + Math.Max(0, (h - used) * 0.38);
+        var y = top + Math.Max(0, (h - used) * 0.5);
         var result = new List<Placed>();
-        var toLeft = (photos[0].Size & 1) == 0;
         foreach (var r in lines)
         {
             var rowW = r.Items.Sum(i => i.Aspect * r.H * s) + Gap * (r.Items.Count - 1);
             var slack = w - rowW;
-            // Wąskie rzędy przyklejone raz bliżej jednego, raz drugiego brzegu, jak ręką, nie od linijki.
-            var x = Side + slack * (r.Items.Count == 1 && lines.Count == 1 ? 0.5 : toLeft ? 0.16 : 0.84);
-            toLeft = !toLeft;
+            var x = Side + slack / 2;
             foreach (var i in r.Items)
             {
                 var pw = i.Aspect * r.H * s;
-                result.Add(new Placed(i, x, y, pw, r.H * s, Tilt(i)));
+                result.Add(new Placed(i, x, y, pw, r.H * s));
                 x += pw + Gap;
             }
             y += r.H * s + CaptionH + Gap * 0.5;
@@ -89,12 +86,5 @@ public static class Paginator
             parts.Add(run);
             if (parts.Count <= 3 && parts.Max() <= 3) yield return parts.ToArray();
         }
-    }
-
-    static double Tilt(MediaItem i)
-    {
-        uint h = 2166136261;
-        foreach (var c in i.Key) h = (h ^ c) * 16777619;
-        return (h % 1000 / 1000.0 - 0.5) * 2.4;
     }
 }

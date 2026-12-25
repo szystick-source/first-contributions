@@ -9,6 +9,8 @@ public sealed class UserData
     {
         public string? Folder { get; set; }
         public string? LastSeen { get; set; }
+        public string? Theme { get; set; }
+        public bool Still { get; set; }
         public Dictionary<string, string> Captions { get; set; } = [];
         public HashSet<string> Favorites { get; set; } = [];
     }
@@ -38,6 +40,10 @@ public sealed class UserData
 
     public string? Folder { get => _data.Folder; set { lock (_lock) _data.Folder = value; Touch(); } }
     public string? LastSeen { get => _data.LastSeen; set { if (_data.LastSeen == value) return; lock (_lock) _data.LastSeen = value; Touch(); } }
+
+    /// <summary>„jasny”, „ciemny” albo nic, czyli tak jak Windows.</summary>
+    public string? Theme { get => _data.Theme; set { lock (_lock) _data.Theme = value; Touch(); } }
+    public bool Still { get => _data.Still; set { lock (_lock) _data.Still = value; Touch(); } }
 
     public string Caption(MediaItem i) => _data.Captions.GetValueOrDefault(i.Key, "");
 

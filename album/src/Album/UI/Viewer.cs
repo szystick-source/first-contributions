@@ -36,7 +36,7 @@ public sealed class Viewer : Grid
         _items = items; _at = at; _show = show; _user = user; _pictures = pictures;
         RowDefinitions = new RowDefinitions("*,Auto,Auto"); Focusable = true;
         SetRow(_words, 1); SetRow(_buttons, 2);
-        _hint = new Border { Background = Look.Brush(Look.TableInk), CornerRadius = new CornerRadius(6), Padding = new Thickness(16, 9), HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Top, Margin = new Thickness(0, 22, 0, 0), IsVisible = false,
+        _hint = new Border { Background = Look.Brush(Color.Parse("#1F2E35")), CornerRadius = new CornerRadius(6), Padding = new Thickness(16, 9), HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Top, Margin = new Thickness(0, 22, 0, 0), IsVisible = false,
             Child = new TextBlock { Text = "Klawisz Esc kończy pokaz. Spacja go zatrzymuje.", Foreground = Brushes.White, FontSize = 16 } };
         Children.Add(_stage); Children.Add(_words); Children.Add(_buttons); Children.Add(_hint);
         _next.Tick += (_, _) => Step(1);

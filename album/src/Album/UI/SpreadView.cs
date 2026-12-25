@@ -8,13 +8,12 @@ using Avalonia.Media;
 
 namespace Album.UI;
 
-/// <summary>Otwarty album: dwie kartki, okładka pod nimi i zakładki lat na brzegach.</summary>
+/// <summary>Otwarty album: dwie kartki, a pod nimi grubość całego pliku.</summary>
 public sealed class SpreadView : Canvas
 {
-    const double M = 104, T = 18;
+    public const double M = 34, T = 20;
     readonly UserData _user; readonly Pictures _pictures; readonly Action<MediaItem> _open;
     IReadOnlyList<AlbumPage> _pages = [];
-    readonly Canvas _tabs = new() { Width = 2 * (M + Paginator.PageW), Height = Paginator.PageH + 2 * T };
     readonly List<Control> _layers = [];
     readonly Painted _cover;
     int _spread; long _flip;
@@ -32,9 +31,9 @@ public sealed class SpreadView : Canvas
     public SpreadView(UserData user, Pictures pictures, Action<MediaItem> open)
     {
         _user = user; _pictures = pictures; _open = open;
-        Width = _tabs.Width; Height = _tabs.Height;
+        Width = 2 * (M + Paginator.PageW); Height = Paginator.PageH + 2 * T;
         _cover = new Painted(DrawCover) { Width = Width, Height = Height, IsHitTestVisible = false };
-        Children.Add(_tabs); Children.Add(_cover); Focusable = true;
+        Children.Add(_cover); Focusable = true;
     }
 
     public void SetPages(IReadOnlyList<AlbumPage> pages, int spread) { _pages = pages; Show(Math.Clamp(spread, 0, SpreadCount - 1)); }
@@ -73,12 +72,12 @@ public sealed class SpreadView : Canvas
         After();
     }
 
-    void After() { BuildTabs(); _cover.InvalidateVisual(); Prefetch(); Moved?.Invoke(); }
+    void After() { _cover.InvalidateVisual(); Prefetch(); Moved?.Invoke(); }
 
     /// <summary>W ruchu zdjęcia idą szybszym filtrem; po ułożeniu kartki wraca pełna jakość.</summary>
     void Quick(bool on)
     {
-        foreach (var l in _layers.OfType<PageView>()) foreach (var card in l.Children.OfType<PhotoCard>()) foreach (var f in card.Children.OfType<PhotoFace>()) f.Quick = on;
+        foreach (var l in _layers.OfType<PageView>()) foreach (var card in l.Cards) card.Face.Quick = on;
     }
 
     void Prefetch()
@@ -140,75 +139,17 @@ public sealed class SpreadView : Canvas
         top.RequestAnimationFrame(Tick);
     }
 
-    void BuildTabs()
-    {
-        _tabs.Children.Clear();
-        var years = _pages.Select((p, i) => (p.Year, i)).GroupBy(x => x.Year).Select(g => (Year: g.Key, Spread: g.First().i / 2)).ToList();
-        if (years.Count == 0) return;
-        var here = (RightPage ?? LeftPage)?.Year ?? 0;
-        var step = Math.Min(58, (Paginator.PageH - 60) / years.Count);
-        for (var n = 0; n < years.Count; n++)
-        {
-            var (year, spread) = years[n];
-            // Minione lata leżą już przewrócone po lewej, przyszłe czekają po prawej.
-            var left = spread <= _spread;
-            var month = (year * 5 + 1) % 12 + 1; // każdy rok ma własny karton zakładki
-            var tab = new YearTab(year, year == here ? (RightPage ?? LeftPage)!.Month : month, year == here, left, Math.Max(20, step - 6));
-            tab.Chosen += () => GoTo(spread);
-            SetLeft(tab, left ? M - 4 - tab.Width : M + 2 * Paginator.PageW + 4);
-            SetTop(tab, T + 30 + n * step);
-            _tabs.Children.Add(tab);
-        }
-    }
-
     void DrawCover(DrawingContext c)
     {
         double w = 2 * Paginator.PageW, h = Paginator.PageH;
-        c.DrawRectangle(Look.Brush(Color.FromArgb(46, 20, 30, 40)), null, new Rect(M - 8, T - 4, w + 20, h + 20), 9, 9);
-        c.DrawRectangle(Look.Brush(Look.Cover), null, new Rect(M - 11, T - 9, w + 22, h + 18), 6, 6);
+        c.DrawRectangle(Look.Brush(Look.Line), null, new RoundedRect(new Rect(M, T, w, h), 10), new BoxShadows(
+            new BoxShadow { OffsetY = 2, Blur = 5, Color = Color.FromArgb(Look.Dark ? (byte)90 : (byte)28, 10, 20, 35) },
+            [new BoxShadow { OffsetY = 14, Blur = 34, Color = Color.FromArgb(Look.Dark ? (byte)120 : (byte)44, 10, 20, 35) }]));
         // Grubość pliku kartek po obu stronach pokazuje, jak daleko w albumie jesteś.
         double done = SpreadCount < 2 ? 0 : (double)_spread / (SpreadCount - 1);
-        int total = Math.Min(8, SpreadCount), l = (int)Math.Round(done * total), rr = total - l;
-        for (var i = l; i > 0; i--) Sheet(M - i, i);
-        for (var i = rr; i > 0; i--) Sheet(M + i, i);
-        void Sheet(double x, int i) => c.FillRectangle(Look.Brush(Look.Paper((i * 5) % 12 + 1)), new Rect(x, T, w, h));
+        int total = Math.Min(7, SpreadCount), l = (int)Math.Round(done * total), rr = total - l;
+        for (var i = l; i > 0; i--) Sheet(M - i * 2.2, i);
+        for (var i = rr; i > 0; i--) Sheet(M + i * 2.2, i);
+        void Sheet(double x, int i) => c.DrawRectangle(Look.Brush(Look.Mix(Look.Page, Look.Dark ? Colors.Black : Look.Line, .25 + .09 * i)), null, new RoundedRect(new Rect(x, T + i * .8, w, h - i * 1.6), 10));
     }
-}
-
-public sealed class YearTab : Control
-{
-    readonly int _year, _month; readonly bool _here, _left;
-    public event Action? Chosen;
-    public YearTab(int year, int month, bool here, bool left, double height)
-    {
-        _year = year; _month = month; _here = here; _left = left; Width = here ? 92 : 80; Height = height;
-        Focusable = true; Cursor = new Cursor(StandardCursorType.Hand);
-        AutomationProperties.SetName(this, $"Rok {year}");
-    }
-    protected override void OnPointerPressed(PointerPressedEventArgs e) { e.Handled = true; Chosen?.Invoke(); }
-    protected override void OnKeyDown(KeyEventArgs e) { if (e.Key is Key.Enter or Key.Space) { e.Handled = true; Chosen?.Invoke(); } }
-    protected override void OnPropertyChanged(AvaloniaPropertyChangedEventArgs e) { base.OnPropertyChanged(e); if (e.Property == IsPointerOverProperty || e.Property == IsFocusedProperty) InvalidateVisual(); }
-    public override void Render(DrawingContext c)
-    {
-        var r = new RoundedRect(new Rect(Bounds.Size), _left ? 7 : 0, _left ? 0 : 7, _left ? 0 : 7, _left ? 7 : 0);
-        var paper = IsPointerOver && !_here ? Look.Mix(Look.Paper(_month), Colors.White, .15) : Look.Paper(_month);
-        c.DrawRectangle(Look.Brush(paper), IsFocused ? new Pen(Look.Brush(Look.TableInk), 2) : null, r);
-        var t = new FormattedText(_year.ToString(), System.Globalization.CultureInfo.InvariantCulture, FlowDirection.LeftToRight, new Typeface(Look.Hand, weight: _here ? FontWeight.Bold : FontWeight.Normal), Math.Min(_here ? 27 : 23, Height * .72), Look.Brush(Look.Ink(_month)));
-        c.DrawText(t, new Point(_left ? 9 : Bounds.Width - 9 - t.Width, (Bounds.Height - t.Height) / 2 + 2));
-    }
-}
-
-public static class Motion
-{
-    /// <summary>Szanuje ustawienie Windows „Efekty animacji”.</summary>
-    public static bool Allowed
-    {
-        get
-        {
-            if (!OperatingSystem.IsWindows()) return true;
-            var on = 1;
-            return !SystemParametersInfoW(0x1042, 0, ref on, 0) || on != 0;
-        }
-    }
-    [System.Runtime.InteropServices.DllImport("user32.dll")] static extern bool SystemParametersInfoW(uint action, uint p, ref int v, uint f);
 }

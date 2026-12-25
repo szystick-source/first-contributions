@@ -35,7 +35,7 @@ public class WindowTests : WithFolders
     }
 
     static void Key(Window w, Key k) => w.KeyPressQwerty(k switch { Avalonia.Input.Key.Escape => PhysicalKey.Escape, Avalonia.Input.Key.Right => PhysicalKey.ArrowRight, Avalonia.Input.Key.Left => PhysicalKey.ArrowLeft, Avalonia.Input.Key.Space => PhysicalKey.Space, _ => PhysicalKey.Home }, RawInputModifiers.None);
-    static Button Btn(Window w, string text) => w.GetVisualDescendants().OfType<Button>().First(b => b.Content as string == text);
+    static Button Btn(Window w, string text) => w.GetVisualDescendants().OfType<Button>().First(b => b.Content as string == text || Avalonia.Automation.AutomationProperties.GetName(b) == text);
     static void Click(Button b) => b.RaiseEvent(new Avalonia.Interactivity.RoutedEventArgs(Button.ClickEvent));
 
     void Year() { for (var m = 1; m <= 12; m++) for (var k = 0; k < 3; k++) Make($"i{m:00}{k}.jpg", new(m < 7 ? 2022 : 2023, m, 3 + k, 12, 0, 0)); }
@@ -54,12 +54,15 @@ public class WindowTests : WithFolders
     public async Task Jumps_to_month_and_flips_with_keys()
     {
         Year(); var (w, _) = await Open(36);
-        Click(Btn(w, "wrzesień"));
+        // Klik w kreskę na osi czasu prowadzi do jej miesiąca.
+        var line = w.GetVisualDescendants().OfType<Timeline>().Single(); var september = w.Spread.SpreadOf(2023, 9);
+        var x = Enumerable.Range(0, (int)line.Bounds.Width).First(i => line.Near(i) == september);
+        var at = line.TranslatePoint(new Point(x + 2, 30), w)!.Value; w.MouseDown(at, MouseButton.Left); w.MouseUp(at, MouseButton.Left);
         Assert.Contains(9, new[] { w.Spread.LeftPage?.Month, w.Spread.RightPage?.Month });
         await Until(() => w.FocusManager!.GetFocusedElement() is not null);
         var s = w.Spread.Spread; Key(w, Avalonia.Input.Key.Left); Assert.Equal(s - 1, w.Spread.Spread);
-        w.GetVisualDescendants().OfType<YearTab>().First().RaiseEvent(new KeyEventArgs { RoutedEvent = InputElement.KeyDownEvent, Key = Avalonia.Input.Key.Enter });
-        Assert.Equal(0, w.Spread.Spread);
+        Click(Btn(w, "Następna kartka")); Assert.Equal(s, w.Spread.Spread);
+        Key(w, Avalonia.Input.Key.Home); Assert.Equal(0, w.Spread.Spread);
         w.Close();
     }
 
