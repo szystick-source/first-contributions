@@ -25,7 +25,7 @@ public sealed class Viewer : ThemeVariantScope
     readonly Panel _under = new() { VerticalAlignment = VerticalAlignment.Bottom, HorizontalAlignment = HorizontalAlignment.Center, Margin = new Thickness(0, 0, 0, 10) };
     readonly Border _tape; readonly FilmStrip _strip; readonly Scrub _scrub = new() { VerticalAlignment = VerticalAlignment.Center };
     readonly StackPanel _player; readonly Button _heart, _live, _play, _prev, _nxt;
-    readonly Border _hint; readonly TextBlock _slideWords = new() { FontFamily = Look.Hand, FontSize = 34, Foreground = Brushes.White, TextAlignment = TextAlignment.Center, TextWrapping = TextWrapping.Wrap };
+    readonly Border _hint; readonly TextBlock _slideWords = new() { FontSize = 26, FontWeight = FontWeight.SemiBold, Foreground = Brushes.White, TextAlignment = TextAlignment.Center, TextWrapping = TextWrapping.Wrap };
     readonly DispatcherTimer _next = new() { Interval = SlideTime }, _idle = new() { Interval = TimeSpan.FromSeconds(2.6) }, _clock = new() { Interval = TimeSpan.FromMilliseconds(100) };
     static readonly IBrush Soft = Look.Brush(Color.Parse("#B4BAC4"));
     Film? _film; WriteableBitmap? _frame; bool _paused, _ended, _awake = true, _gone; int _pending, _at, _turn; Rect? _from;
@@ -51,7 +51,7 @@ public sealed class Viewer : ThemeVariantScope
         _live = Tool(Icons.Live, "Pokaż ruch", () => { if (Current.MotionPath is { } m) Play(m, _turn); }, "Pokaż ruch");
         var run = Tool(Icons.Play, "Pokaz od tego zdjęcia", () => ShowWanted?.Invoke());
         Tools.Children.Add(_live); Tools.Children.Add(run); Tools.Children.Add(_heart);
-        var top = new DockPanel { Height = 52, VerticalAlignment = VerticalAlignment.Top, Background = Brushes.Transparent, Margin = new Thickness(12, 0, frameWidth + 14, 0) };
+        var top = new DockPanel { Height = 44, VerticalAlignment = VerticalAlignment.Top, Background = Brushes.Transparent, Margin = new Thickness(12, 0, frameWidth + 14, 0) };
         var left = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 12, Children = { back, _day, _count } }; DockPanel.SetDock(left, Dock.Left); DockPanel.SetDock(Tools, Dock.Right);
         top.Children.Add(left); top.Children.Add(Tools); top.Children.Add(new Panel()); Bar = top;
 
@@ -98,7 +98,7 @@ public sealed class Viewer : ThemeVariantScope
 
     Button Side(Geometry icon, string name, int by)
     {
-        var b = new Button { Content = new Glyph(icon, 24, 24), Width = 84, HorizontalAlignment = by < 0 ? HorizontalAlignment.Left : HorizontalAlignment.Right, Margin = new Thickness(0, 60, 0, 120) };
+        var b = new Button { Content = new Glyph(icon, 24, 24), Width = 76, HorizontalAlignment = by < 0 ? HorizontalAlignment.Left : HorizontalAlignment.Right, Margin = new Thickness(0, 60, 0, 120) };
         b.Classes.Add("strzalka"); if (by < 0) b.Classes.Add("wstecz"); b.HorizontalAlignment = by < 0 ? HorizontalAlignment.Left : HorizontalAlignment.Right; b.Click += (_, _) => Step(by); AutomationProperties.SetName(b, name); return b;
     }
 
@@ -226,7 +226,7 @@ public sealed class Viewer : ThemeVariantScope
             _under.Children.Add(new Border { Child = lines, Padding = new Thickness(26, 10), CornerRadius = new CornerRadius(12), Background = Look.Brush(Color.FromArgb(120, 10, 12, 16)) });
             return;
         }
-        var box = new CaptionBox(text, Colors.White, 700, 24) { Width = 700, Height = 42, HorizontalContentAlignment = HorizontalAlignment.Center, TextAlignment = TextAlignment.Center, Hint = true };
+        var box = new CaptionBox(text, Colors.White, 700, 16) { Width = 700, Height = 42, HorizontalContentAlignment = HorizontalAlignment.Center, TextAlignment = TextAlignment.Center, Hint = true };
         box.Commit += t => _user.SetCaption(item, t); _under.Children.Add(box);
     }
 

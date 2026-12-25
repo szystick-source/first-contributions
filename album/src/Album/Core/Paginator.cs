@@ -1,90 +1,89 @@
 namespace Album.Core;
 
 public sealed record Placed(MediaItem Item, double X, double Y, double W, double H);
-public sealed record AlbumPage(int Year, int Month, bool Heading, int MonthCount, IReadOnlyList<Placed> Photos);
+public sealed record AlbumPage(int Year, int Month, double W, double H, IReadOnlyList<Placed> Photos);
 
-/// <summary>Rozkłada zdjęcia na kartkach: kolejno według dat, każdy miesiąc od nowej strony.</summary>
+/// <summary>Układa zdjęcia w strony wielkości okna: kolejno według dat, każdy miesiąc od nowej strony.</summary>
 public static class Paginator
 {
-    public const double PageW = 620, PageH = 700;
-    public const double CaptionH = 40;
-    const double Side = 40, Top = 38, Bottom = 14, HeadingH = 58, Gap = 18;
-    static readonly int[] Rhythm = [3, 4, 2, 5, 3, 1, 4, 2];
+    public const double Gap = 8;
+    const int Most = 10;
 
-    public static List<AlbumPage> Build(IReadOnlyList<MediaItem> items)
+    public static List<AlbumPage> Build(IReadOnlyList<MediaItem> items, double w = 1120, double h = 660)
     {
+        w = Math.Max(300, w); h = Math.Max(240, h);
+        // Na większym oknie mieści się więcej zdjęć, a nie tylko większe.
+        var room = Math.Clamp((int)Math.Round(w * h / 92000), 3, Most);
         var pages = new List<AlbumPage>();
         foreach (var month in items.GroupBy(i => (i.Taken.Year, i.Taken.Month)))
         {
-            var all = month.ToList();
-            int at = 0, beat = month.Key.Month;
-            while (at < all.Count)
+            var all = month.ToList(); int many = (all.Count + room - 1) / room, at = 0;
+            for (var p = 0; p < many; p++)
             {
-                int left = all.Count - at, n = Math.Min(left, Rhythm[beat++ % Rhythm.Length]);
-                if (left - n == 1) n = n > 2 ? n - 1 : n + 1; // bez samotnej resztki na ostatniej kartce
-                var first = at == 0;
-                pages.Add(new AlbumPage(month.Key.Year, month.Key.Month, first, all.Count, Arrange(all.GetRange(at, n), first)));
-                at += n;
+                var n = (all.Count - at + many - p - 1) / (many - p); // po równo, bez samotnej resztki na końcu
+                pages.Add(new AlbumPage(month.Key.Year, month.Key.Month, w, h, Arrange(all.GetRange(at, n), w, h))); at += n;
             }
         }
         return pages;
     }
 
-    static List<Placed> Arrange(List<MediaItem> photos, bool heading)
+    /// <summary>Próbuje wszystkich podziałów na rzędy i na kolumny. Wygrywa ten, w którym zdjęcia są największe i najrówniejsze.</summary>
+    static List<Placed> Arrange(List<MediaItem> photos, double w, double h)
     {
-        double top = Top + (heading ? HeadingH : 0), w = PageW - 2 * Side, h = PageH - top - Bottom;
-        List<int[]> best = []; double bestScore = -1;
-        foreach (var split in Splits(photos.Count))
-        {
-            var (rows, scale) = Fit(photos, split, w, h);
-            double area = 0, smallest = double.MaxValue;
-            foreach (var r in rows) foreach (var i in r.Items) { var a = r.H * scale * r.H * scale * i.Aspect; area += a; smallest = Math.Min(smallest, a); }
-            var score = area + smallest * photos.Count * 0.6;
-            if (score > bestScore) { bestScore = score; best = [split]; }
-        }
-
-        var (lines, s) = Fit(photos, best[0], w, h);
-        var used = lines.Sum(r => r.H * s + CaptionH) + Gap * 0.5 * (lines.Count - 1);
-        var y = top + Math.Max(0, (h - used) * 0.5);
-        var result = new List<Placed>();
-        foreach (var r in lines)
-        {
-            var rowW = r.Items.Sum(i => i.Aspect * r.H * s) + Gap * (r.Items.Count - 1);
-            var slack = w - rowW;
-            var x = Side + slack / 2;
-            foreach (var i in r.Items)
+        int n = photos.Count, best = 0; var shape = photos.Select(i => i.Aspect).ToArray(); double top = -1; var across = true;
+        for (var mask = 0; mask < 1 << (n - 1); mask++)
+            foreach (var rows in new[] { true, false })
             {
-                var pw = i.Aspect * r.H * s;
-                result.Add(new Placed(i, x, y, pw, r.H * s));
-                x += pw + Gap;
+                var score = Score(shape, mask, rows ? w : h, rows ? h : w, rows);
+                if (score > top) { top = score; best = mask; across = rows; }
             }
-            y += r.H * s + CaptionH + Gap * 0.5;
+        return Lay(photos, best, across, w, h);
+    }
+
+    /// <summary>„Długość” to kierunek, w którym zdjęcia stoją obok siebie; „w poprzek” to kierunek kolejnych rzędów albo kolumn.</summary>
+    static (double Thick, double Lines) Measure(double[] shape, int mask, double length, bool rows, Span<double> line)
+    {
+        double sum = 0, thick = 0; int from = 0, lines = 0, n = shape.Length;
+        for (var i = 0; i < n; i++)
+        {
+            sum += rows ? shape[i] : 1 / shape[i];
+            if (i < n - 1 && (mask >> i & 1) == 0) continue;
+            line[lines] = (length - Gap * (i - from)) / sum; thick += line[lines++]; from = i + 1; sum = 0;
+        }
+        return (thick, lines);
+    }
+
+    static double Score(double[] shape, int mask, double length, double across, bool rows)
+    {
+        Span<double> line = stackalloc double[Most]; var (thick, lines) = Measure(shape, mask, length, rows, line);
+        var k = Math.Min(1, (across - Gap * (lines - 1)) / thick); if (k <= 0) return 0;
+        double area = 0, small = double.MaxValue; var l = 0;
+        for (var i = 0; i < shape.Length; i++)
+        {
+            var t = line[l] * k; var a = rows ? t * t * shape[i] : t * t / shape[i]; area += a; small = Math.Min(small, a);
+            if ((mask >> i & 1) == 1) l++;
+        }
+        return area + small * shape.Length * .7;
+    }
+
+    static List<Placed> Lay(List<MediaItem> photos, int mask, bool rows, double w, double h)
+    {
+        double length = rows ? w : h, across = rows ? h : w; var shape = photos.Select(i => i.Aspect).ToArray();
+        Span<double> line = stackalloc double[Most]; var (thick, lines) = Measure(shape, mask, length, rows, line);
+        var k = Math.Min(1, (across - Gap * (lines - 1)) / thick);
+        // Mała różnica znika przez lekkie przycięcie brzegów, dzięki temu strona jest pełna i równa.
+        double fill = (across - Gap * (lines - 1)) / (thick * k), widen = 1; if (fill < 1.14) { } else fill = 1;
+        if (k < 1 && k > .88) widen = 1 / k;
+        var used = thick * k * fill + Gap * (lines - 1); double y = (across - used) / 2; int l = 0, from = 0; var result = new List<Placed>();
+        while (from < photos.Count)
+        {
+            var to = from; while (to < photos.Count - 1 && (mask >> to & 1) == 0) to++;
+            var thin = line[l] * k; var t = thin * fill; var sizes = Enumerable.Range(from, to - from + 1).Select(i => (rows ? shape[i] : 1 / shape[i]) * thin * widen).ToArray();
+            var full = sizes.Sum() + Gap * (sizes.Length - 1); if (full > length) { var s = (length - Gap * (sizes.Length - 1)) / sizes.Sum(); for (var i = 0; i < sizes.Length; i++) sizes[i] *= s; full = length; }
+            var x = (length - full) / 2;
+            for (var i = from; i <= to; i++) { var s = sizes[i - from]; result.Add(rows ? new Placed(photos[i], x, y, s, t) : new Placed(photos[i], y, x, t, s)); x += s + Gap; }
+            y += t + Gap; from = to + 1; l++;
         }
         return result;
-    }
-
-    sealed record Row(List<MediaItem> Items, double H);
-
-    static (List<Row>, double) Fit(List<MediaItem> photos, int[] split, double w, double h)
-    {
-        var rows = new List<Row>(); var at = 0;
-        foreach (var n in split)
-        {
-            var items = photos.GetRange(at, n); at += n;
-            rows.Add(new Row(items, (w - Gap * (n - 1)) / items.Sum(i => i.Aspect)));
-        }
-        var room = h - rows.Count * CaptionH - Gap * 0.5 * (rows.Count - 1);
-        return (rows, Math.Min(1, room / rows.Sum(r => r.H)));
-    }
-
-    static IEnumerable<int[]> Splits(int n)
-    {
-        for (var mask = 0; mask < 1 << (n - 1); mask++)
-        {
-            var parts = new List<int>(); var run = 1;
-            for (var b = 0; b < n - 1; b++) { if ((mask >> b & 1) == 1) { parts.Add(run); run = 1; } else run++; }
-            parts.Add(run);
-            if (parts.Count <= 3 && parts.Max() <= 3) yield return parts.ToArray();
-        }
     }
 }

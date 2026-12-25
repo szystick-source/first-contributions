@@ -41,7 +41,7 @@ public sealed class UserData
     public string? Folder { get => _data.Folder; set { lock (_lock) _data.Folder = value; Touch(); } }
     public string? LastSeen { get => _data.LastSeen; set { if (_data.LastSeen == value) return; lock (_lock) _data.LastSeen = value; Touch(); } }
 
-    /// <summary>„jasny”, „ciemny” albo nic, czyli tak jak Windows.</summary>
+    /// <summary>„jasny”, „windows” albo nic, czyli ciemny.</summary>
     public string? Theme { get => _data.Theme; set { lock (_lock) _data.Theme = value; Touch(); } }
     public bool Still { get => _data.Still; set { lock (_lock) _data.Still = value; Touch(); } }
 

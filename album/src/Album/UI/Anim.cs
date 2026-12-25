@@ -11,6 +11,8 @@ public sealed class Anim
 
     public static double Out(double t) => 1 - Math.Pow(1 - t, 3);
     public static double InOut(double t) => t < .5 ? 4 * t * t * t : 1 - Math.Pow(-2 * t + 2, 3) / 2;
+    /// <summary>Krzywa ruchu z Windows 11: rusza od razu i długo hamuje.</summary>
+    public static double Slow(double t) => 1 - Math.Pow(1 - t, 4.5);
     /// <summary>Lekko przestrzeli i wróci, jak coś, co ma ciężar.</summary>
     public static double Spring(double t) => 1 + 2.4 * Math.Pow(t - 1, 3) + 1.4 * Math.Pow(t - 1, 2);
 

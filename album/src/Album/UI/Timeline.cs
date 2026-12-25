@@ -7,25 +7,25 @@ using Avalonia.Media;
 
 namespace Album.UI;
 
-/// <summary>Oś czasu pod albumem: jedna kreska to jedno rozłożenie. Klik albo przeciągnięcie przenosi w dowolne miejsce.</summary>
+/// <summary>Oś czasu pod zdjęciami: jedna kreska to jedna strona. Klik albo przeciągnięcie przenosi w dowolne miejsce.</summary>
 public sealed class Timeline : Control
 {
-    const double BarH = 28, Grow = 14, YearGap = 12, Base = 48;
+    const double BarH = 14, Grow = 16, YearGap = 10, Base = 34;
     IReadOnlyList<AlbumPage> _pages = [];
     double[] _x = [], _tall = [];
     double _cell; int _at, _over = -1; double _mark; bool _down, _moving; Anim? _go;
     public event Action<int>? Chosen;
-    /// <summary>Nad którym rozłożeniem jest kursor (-1: nad żadnym) i gdzie ono stoi.</summary>
+    /// <summary>Nad którą stroną jest kursor (-1: nad żadnym) i gdzie ono stoi.</summary>
     public event Action<int, double>? Hovered;
     public int Count => _x.Length;
 
     readonly Media.Tones? _tones; IBrush?[] _bars = [];
-    public Timeline(Media.Tones? tones = null) { _tones = tones; Height = 76; Focusable = true; Cursor = new Cursor(StandardCursorType.Hand); AutomationProperties.SetName(this, "Oś czasu"); }
+    public Timeline(Media.Tones? tones = null) { _tones = tones; Height = 60; Focusable = true; Cursor = new Cursor(StandardCursorType.Hand); AutomationProperties.SetName(this, "Oś czasu"); }
 
-    public void SetPages(IReadOnlyList<AlbumPage> pages) { _pages = pages; _bars = new IBrush?[(pages.Count + 1) / 2]; Lay(); }
+    public void SetPages(IReadOnlyList<AlbumPage> pages) { _pages = pages; _bars = new IBrush?[pages.Count]; Lay(); }
     /// <summary>Doszły kolory: kreski, które ich nie miały, dostają je teraz.</summary>
     public void Recolour() { Array.Clear(_bars); InvalidateVisual(); }
-    AlbumPage First(int s) => _pages[s * 2];
+    AlbumPage First(int s) => _pages[s];
 
     public void Place(int spread)
     {
@@ -37,11 +37,11 @@ public sealed class Timeline : Control
 
     void Lay()
     {
-        var n = _pages.Count == 0 ? 0 : (_pages.Count + 1) / 2;
+        var n = _pages.Count;
         _x = new double[n]; if (_tall.Length != n) _tall = new double[n];
         if (n == 0 || Bounds.Width < 10) { InvalidateVisual(); return; }
         var gaps = 0; for (var i = 1; i < n; i++) if (First(i).Year != First(i - 1).Year) gaps++;
-        _cell = Math.Min(30, (Bounds.Width - gaps * YearGap - 8) / n);
+        _cell = Math.Min(56, (Bounds.Width - gaps * YearGap - 8) / n);
         var x = (Bounds.Width - _cell * n - gaps * YearGap) / 2;
         for (var i = 0; i < n; i++) { if (i > 0 && First(i).Year != First(i - 1).Year) x += YearGap; _x[i] = x + _cell / 2; x += _cell; }
         _go?.Stop(); if (_at < n) _mark = _x[_at];
@@ -95,7 +95,7 @@ public sealed class Timeline : Control
     IBrush Bar(int spread)
     {
         if (spread < _bars.Length && _bars[spread] is { } ready) return ready;
-        var photos = _pages[spread * 2].Photos.Concat(spread * 2 + 1 < _pages.Count ? _pages[spread * 2 + 1].Photos : []);
+        var photos = _pages[spread].Photos;
         var main = _tones is null ? [] : Media.Tones.Lead(photos.Select(p => _tones.Of(p.Item)).OfType<byte[]>());
         if (main.Length == 0) return Look.Brush(Look.Line);
         var stops = new List<Avalonia.Media.Immutable.ImmutableGradientStop>(); double at = 0;
@@ -107,7 +107,7 @@ public sealed class Timeline : Control
     {
         c.FillRectangle(Brushes.Transparent, new Rect(Bounds.Size));
         if (_x.Length == 0) return;
-        var w = Math.Max(1.2, _cell - Math.Min(4, _cell * .25));
+        var w = Math.Max(1.2, _cell - Math.Min(3, _cell * .25));
         for (var i = 0; i < _x.Length; i++)
         {
             var h = BarH + Grow * _tall[i];
@@ -122,11 +122,11 @@ public sealed class Timeline : Control
             if (!newYear && First(i - 1).Month == p.Month) continue;
             var x = _x[i] - w / 2; if (x < free) continue;
             var t = new FormattedText(newYear ? p.Year.ToString() : Polish.Months[p.Month - 1][..3], System.Globalization.CultureInfo.CurrentCulture, FlowDirection.LeftToRight,
-                new Typeface(Look.Print, weight: newYear ? FontWeight.SemiBold : FontWeight.Normal), 12.5, Look.Brush(newYear ? Look.Text : Look.Soft));
+                new Typeface(Look.Print, weight: newYear ? FontWeight.SemiBold : FontWeight.Normal), 12, Look.Brush(newYear ? Look.Text : Look.Soft));
             if (!newYear) { var next = Enumerable.Range(i + 1, Math.Max(0, Math.Min(40, _x.Length - i - 1))).FirstOrDefault(k => First(k).Year != p.Year); if (next > 0 && x + t.Width + 8 > _x[next] - w / 2) continue; }
-            c.DrawText(t, new Point(x, Base + 9)); free = x + t.Width + 10;
+            c.DrawText(t, new Point(x, Base + 8)); free = x + t.Width + 10;
         }
-        c.DrawRectangle(Look.Brush(Look.Text), null, new RoundedRect(new Rect(_mark - 9, Base + 3, 18, 3.5), 1.75));
+        c.DrawRectangle(Look.Accent(this), null, new RoundedRect(new Rect(_mark - 8, Base + 3, 16, 3), 1.5));
         if (IsFocused && Classes.Contains(":focus-visible")) c.DrawRectangle(null, new Pen(Look.Brush(Look.Text), 2), new RoundedRect(new Rect(Bounds.Size).Deflate(1), 6));
     }
 }

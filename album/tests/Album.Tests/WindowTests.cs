@@ -55,15 +55,15 @@ public class WindowTests : WithFolders
     {
         Year(); var (w, _) = await Open(36);
         // Klik w kreskę na osi czasu prowadzi do jej miesiąca.
-        var line = w.GetVisualDescendants().OfType<Timeline>().Single(); var september = w.Spread.SpreadOf(2023, 9);
-        await Until(() => line.Bounds.Width > 10 && line.Near(line.Bounds.Width) == w.Spread.SpreadCount - 1 && line.Near(0) == 0);
+        var line = w.GetVisualDescendants().OfType<Timeline>().Single(); var september = w.Gallery.PageOf(2023, 9);
+        await Until(() => line.Bounds.Width > 10 && line.Near(line.Bounds.Width) == w.Gallery.Count - 1 && line.Near(0) == 0);
         var x = Enumerable.Range(0, (int)line.Bounds.Width).First(i => line.Near(i) == september);
-        var at = line.TranslatePoint(new Point(x + 2, 30), w)!.Value; w.MouseDown(at, MouseButton.Left); w.MouseUp(at, MouseButton.Left);
-        Assert.Contains(9, new[] { w.Spread.LeftPage?.Month, w.Spread.RightPage?.Month });
+        var at = line.TranslatePoint(new Point(x + 2, 25), w)!.Value; w.MouseDown(at, MouseButton.Left); w.MouseUp(at, MouseButton.Left);
+        Assert.Equal(9, w.Gallery.Page!.Month);
         await Until(() => w.FocusManager!.GetFocusedElement() is not null);
-        var s = w.Spread.Spread; Key(w, Avalonia.Input.Key.Left); Assert.Equal(s - 1, w.Spread.Spread);
-        Click(Btn(w, "Następna kartka")); Assert.Equal(s, w.Spread.Spread);
-        Key(w, Avalonia.Input.Key.Home); Assert.Equal(0, w.Spread.Spread);
+        var s = w.Gallery.At; Key(w, Avalonia.Input.Key.Left); Assert.Equal(s - 1, w.Gallery.At);
+        Click(Btn(w, "Następna strona")); Assert.Equal(s, w.Gallery.At);
+        Key(w, Avalonia.Input.Key.Home); Assert.Equal(0, w.Gallery.At);
         w.Close();
     }
 
@@ -91,7 +91,7 @@ public class WindowTests : WithFolders
         var (w2, _) = await Open(36);
         Assert.Contains(w2.GetVisualDescendants().OfType<CaptionBox>(), c => c.Text == "Pierwszy raz na kajaku");
         Click(Btn(w2, "Ulubione"));
-        Assert.Single(w2.Spread.Pages.SelectMany(p => p.Photos));
+        Assert.Single(w2.Gallery.Pages.SelectMany(p => p.Photos));
         w2.Close();
     }
 

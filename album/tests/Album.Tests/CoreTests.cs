@@ -143,15 +143,16 @@ public class PaginatorTests : WithFolders
     }
 
     [Fact]
-    public void Photos_with_captions_stay_on_page_and_do_not_overlap()
+    public void Photos_stay_on_page_and_do_not_overlap()
     {
-        foreach (var page in Paginator.Build(Many(2000)))
-        {
-            var r = page.Photos.Select(p => new Avalonia.Rect(p.X, p.Y, p.W, p.H + Paginator.CaptionH)).ToList();
-            Assert.All(r, a => Assert.True(a.X >= 30 && a.Right <= Paginator.PageW - 30 && a.Y >= 30 && a.Bottom <= Paginator.PageH, $"{a}"));
-            for (var i = 0; i < r.Count; i++) for (var j = i + 1; j < r.Count; j++) Assert.False(r[i].Deflate(.5).Intersects(r[j].Deflate(.5)));
-            Assert.All(page.Photos, p => { Assert.True(p.W >= 90 && p.H >= 90, $"{p}"); Assert.True(p.Item.Taken.Month == page.Month && p.Item.Taken.Year == page.Year); });
-        }
+        foreach (var (w, h) in new[] { (1120.0, 660.0), (700, 400), (1700, 860) })
+            foreach (var page in Paginator.Build(Many(1000), w, h))
+            {
+                var r = page.Photos.Select(p => new Avalonia.Rect(p.X, p.Y, p.W, p.H)).ToList();
+                Assert.All(r, a => Assert.True(a.X >= -.5 && a.Right <= w + .5 && a.Y >= -.5 && a.Bottom <= h + .5, $"{a}"));
+                for (var i = 0; i < r.Count; i++) for (var j = i + 1; j < r.Count; j++) Assert.False(r[i].Deflate(.5).Intersects(r[j].Deflate(.5)));
+                Assert.All(page.Photos, p => { Assert.True(p.W >= 90 && p.H >= 90, $"{p}"); Assert.True(p.Item.Taken.Month == page.Month && p.Item.Taken.Year == page.Year); Assert.InRange(p.W / p.H / p.Item.Aspect, .85, 1.18); });
+            }
     }
 
     [Fact]
@@ -159,7 +160,7 @@ public class PaginatorTests : WithFolders
     {
         var d = new DateTime(2023, 5, 1);
         var items = Enumerable.Range(0, 30).Select(i => Item($"p{i}.jpg", d.AddHours(i), i % 2 == 0 ? 9000 : 900, i % 2 == 0 ? 1800 : 2600)).ToList();
-        foreach (var p in Paginator.Build(items).SelectMany(p => p.Photos)) Assert.True(p.X >= 0 && p.X + p.W <= Paginator.PageW && p.Y + p.H <= Paginator.PageH);
+        foreach (var p in Paginator.Build(items, 1120, 660).SelectMany(p => p.Photos)) Assert.True(p.X >= -.5 && p.X + p.W <= 1120.5 && p.Y >= -.5 && p.Y + p.H <= 660.5);
     }
 }
 

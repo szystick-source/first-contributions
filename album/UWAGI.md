@@ -11,6 +11,8 @@
 | U5 | Rozmieszczenie przycisków w widoku albumu | do zrobienia |
 | U6 | Rozmieszczenie przycisków w widoku powiększonego zdjęcia | do zrobienia |
 | U7 | Korzystać ze skilli, które pasują do poprawki | do zrobienia |
+| U8 | „ty naprawdę uważasz, że jest to modernistyczna estetyka Win11?”, „wyrzuć ją” (o książce) | zrobione w rundzie 4 |
+| U9 | „ja chcę ciemny motyw” | zrobione w rundzie 4 |
 
 ## Osiem pomysłów na innowacje
 
@@ -42,3 +44,11 @@ Odrzucone na starcie jako oczywiste: „Tego dnia”, mapa, rozpoznawanie twarzy
 - Zrobione: zdjęcie wyrasta z kartki i na nią wraca; zajmuje prawie całe okno; okrągłe strzałki po bokach; jeden mały pasek u góry; po chwili bezruchu wszystko znika; kółko powiększa w miejscu kursora; miniatury wysuwają się od dołu; pokaz przenika i powoli płynie; filmik ma pasek przewijania (U1, U4, U6).
 - Oceny: wygląd 8 (zdjęcie na tle własnych kolorów, bez ramek i pomarańczowej płachty), wygoda 8 (strzałki tam, gdzie się ich szuka), płynność 8 (kolejne klatki wzrostu i powrotu widać na nagraniu), spójność 8 (album i powiększenie mają te same ikony, kolory i strzałki).
 - Nowe słabe punkty: przy zmianie zdjęcia dwa kadry nakładały się jak błąd (poprawione); otwieranie było skokiem (poprawione); przy zamykaniu migał napis z pokazu (poprawione); podpis wchodził na zdjęcie nad miniaturami (poprawione); oś czasu nadal nic nie mówi o zdjęciach (runda 4).
+
+### Runda 4: koniec książki, prawdziwy Windows 11
+- Nowe uwagi: „ty naprawdę uważasz, że jest to modernistyczna estetyka Win11?”, „wyrzuć ją” (U8), „w dodatku ja chcę ciemny motyw” (U9).
+- Korekta: wygląd 8 z rund 2 i 3 był zawyżony. Papierowa książka z grzbietem, odręczne pismo i kolorowa mgła nie pasowały do Windows 11. Uczciwa ocena to 5.
+- Zrobione: książka wyrzucona; pasek z boku z widokami i latami; gładka powierzchnia; strona zdjęć dopasowana do okna; strony wjeżdżają z boku i dają się ciągnąć myszą; czcionka Windows wszędzie; ciemny motyw od startu; innowacja 1, czyli oś czasu w kolorach zdjęć z podglądem strony.
+- Pomiar bez karty graficznej: najdłuższa przerwa między klatkami 33–36 ms (książka: 52–65 ms).
+- Oceny: wygląd 8 (układ, odcienie i ikony jak w systemowych Zdjęciach), wygoda 8 (rok jednym kliknięciem, strzałki przy zdjęciach), płynność 8 (równe klatki na nagraniu), spójność 7 (powiększenie ma jeszcze okrągłe miniatury i własny odcień tła).
+- Nowe słabe punkty: brzegi zdjęć były ucięte przy starcie (poprawione); podgląd nad osią wywracał program (poprawione); ikona programu dalej pokazuje stary album; wąskie okno niesprawdzone.
