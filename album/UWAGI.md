@@ -75,3 +75,9 @@ Odrzucone na starcie jako oczywiste: „Tego dnia”, mapa, rozpoznawanie twarzy
 - Oceny: wygląd 8 (styczeń i kwiecień 2023 bez pustych pasów; minus: przycięcie czasem ucina stopy na dole), wygoda 9 (miniatury i „Podobne” podpisane, obok siebie), płynność 8 (przesuw strony i panele bez przeskoków, przerwy jak w rundzie 7), spójność 9 (włączony przycisk wygląda wszędzie tak samo).
 - Nowe słabe punkty, wszystkie drobne: kadr potrafi uciąć brzeg postaci; przy włączonych miniaturach nie widać podpisu; na stronie ze stycznia zdjęcia zaczynają się kilka pikseli w prawo od tytułu. Poważnych problemów brak.
 - Ocen z rund 1–6 nie poprawiam wstecz: pokazują, jak było wtedy. Każda rzecz, która miała poniżej 8, dostała poprawkę i ma teraz 8 lub 9.
+
+### Runda 9: łagodniejszy kadr i podpis przy miniaturach
+- Zrobione: zdjęcia na stronie przycinane słabiej (do około 18%, wyjątkowo kilka procent więcej, żeby wyrównać do brzegu); podpis stoi nad paskiem miniatur; strony, którym brakuje kilku procent do szerokości, wyrównują się do tytułu.
+- Dowód: [styczeń](zrzuty/runda-9-album-styczen.jpg), [kwiecień](zrzuty/runda-9-album.jpg), [powiększenie](zrzuty/runda-9-powiekszenie.jpg).
+- Oceny: wygląd 8 (postacie w całości, strony prawie pełne; minus: styczeń ma wąskie marginesy po bokach), wygoda 9 (podpis i miniatury widać naraz), płynność 8 (najdłuższa przerwa 43–48 ms bez karty graficznej), spójność 9 (te same przyciski i odstępy w obu widokach).
+- Nowe słabe punkty, wszystkie drobne: na części stron zdjęcia nie sięgają brzegu tytułu; pasek miniatur nie ma dat; przyciski pokazu i serduszka są bez napisów, tylko z dymkiem. Poważnych problemów brak.

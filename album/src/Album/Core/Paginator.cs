@@ -9,7 +9,7 @@ public static class Paginator
     public const double Gap = 8;
     const int Most = 10;
     /// <summary>Najwyżej tyle razy kadr może być węższy lub szerszy od zdjęcia. Całe widać po kliknięciu.</summary>
-    public const double Crop = 1.3;
+    public const double Crop = 1.22;
 
     public static List<AlbumPage> Build(IReadOnlyList<MediaItem> items, double w = 1120, double h = 660, bool months = true)
     {
@@ -82,6 +82,8 @@ public static class Paginator
             var to = from; while (to < photos.Count - 1 && (mask >> to & 1) == 0) to++;
             var thin = line[l] * k; var t = thin * fill; var sizes = Enumerable.Range(from, to - from + 1).Select(i => (rows ? shape[i] : 1 / shape[i]) * thin * widen).ToArray();
             var full = sizes.Sum() + Gap * (sizes.Length - 1); if (full > length) { var s = (length - Gap * (sizes.Length - 1)) / sizes.Sum(); for (var i = 0; i < sizes.Length; i++) sizes[i] *= s; full = length; }
+            // Kilka pikseli do brzegu dopełniamy, żeby zdjęcia równały do tytułu.
+            if (photos.Count > 1 && full < length && full > length * .95) { var s = (length - Gap * (sizes.Length - 1)) / sizes.Sum(); for (var i = 0; i < sizes.Length; i++) sizes[i] *= s; full = length; }
             var x = (length - full) / 2;
             for (var i = from; i <= to; i++) { var s = sizes[i - from]; result.Add(rows ? new Placed(photos[i], x, y, s, t) : new Placed(photos[i], y, x, t, s)); x += s + Gap; }
             y += t + Gap; from = to + 1; l++;

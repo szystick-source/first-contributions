@@ -160,7 +160,7 @@ public sealed class Viewer : ThemeVariantScope
     {
         if (up == _tapeUp) return;
         _tapeUp = up; var move = (TranslateTransform)_tape.RenderTransform!; var from = move.Y; _tape.IsVisible = true; _taping?.Stop();
-        _taping = Anim.Run(_tape, 260, t => { move.Y = from + ((up ? 0 : 90) - from) * t; _playerBox.RenderTransform = new TranslateTransform { Y = (move.Y - 90) * .2 }; if (!_over && !_under.IsKeyboardFocusWithin) _under.Opacity = move.Y / 90; }, () => { if (!up) _tape.IsVisible = false; });
+        _taping = Anim.Run(_tape, 260, t => { move.Y = from + ((up ? 0 : 90) - from) * t; _playerBox.RenderTransform = new TranslateTransform { Y = (move.Y - 90) * .2 }; if (!_over && !_pinned && _foot < 67 && !_under.IsKeyboardFocusWithin) _under.Opacity = move.Y / 90; }, () => { if (!up) _tape.IsVisible = false; });
     }
 
     bool _pinned; Anim? _pinning;
@@ -169,10 +169,11 @@ public sealed class Viewer : ThemeVariantScope
     {
         if (on == _pinned) return;
         if (on && _likeUp) Similar(false);
-        Wake(); _pinned = on; _minis.Classes.Set("tu", on); Tape(on); double from = _foot, to = on ? 98 : 66; _pinning?.Stop();
-        _pinning = Anim.Run(_strip, 260, t => { _foot = from + (to - from) * t; var p = _photo.Pad; _photo.Pad = new Thickness(p.Left, p.Top, p.Right, _foot); _photo.InvalidateVisual(); });
+        Wake(); _pinned = on; _minis.Classes.Set("tu", on); Tape(on); double from = _foot, to = on ? 132 : 66; _pinning?.Stop();
+        _pinning = Anim.Run(_strip, 260, t => { _foot = from + (to - from) * t; var p = _photo.Pad; _photo.Pad = new Thickness(p.Left, p.Top, p.Right, _foot); _photo.InvalidateVisual(); if (!_over) _under.Opacity = 1; Under(); });
     }
     double _foot = 66;
+    void Under() => _under.Margin = new Thickness(0, 0, _room, 10 + (_foot - 66) * 78 / 66); // podpis stoi nad miniaturami
 
     Anim? _liking;
     /// <summary>Panel z boku odsuwa zdjęcie, zamiast je zasłaniać.</summary>
@@ -183,7 +184,7 @@ public sealed class Viewer : ThemeVariantScope
         _liking = Anim.Run(_similar, 340, t =>
         {
             _room = from + (to - from) * t; _similar.Shift.X = SimilarPane.Wide + 20 - _room * (SimilarPane.Wide + 20) / (SimilarPane.Wide + 12);
-            _photo.Pad = new Thickness(28 + 32 * _room / to0, 58, 28 + 32 * _room / to0 + _room, _foot); _photo.InvalidateVisual(); _nxt.Margin = new Thickness(0, 60, _room, 120); _under.Margin = new Thickness(0, 0, _room, 10); _playerBox.Margin = new Thickness(0, 0, _room, 84);
+            _photo.Pad = new Thickness(28 + 32 * _room / to0, 58, 28 + 32 * _room / to0 + _room, _foot); _photo.InvalidateVisual(); _nxt.Margin = new Thickness(0, 60, _room, 120); Under(); _playerBox.Margin = new Thickness(0, 0, _room, 84);
         }, () => { if (!up) _similar.IsVisible = false; }, Anim.Slow);
     }
 
