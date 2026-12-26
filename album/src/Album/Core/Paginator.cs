@@ -8,6 +8,8 @@ public static class Paginator
 {
     public const double Gap = 8;
     const int Most = 10;
+    /// <summary>Najwyżej tyle razy kadr może być węższy lub szerszy od zdjęcia. Całe widać po kliknięciu.</summary>
+    public const double Crop = 1.3;
 
     public static List<AlbumPage> Build(IReadOnlyList<MediaItem> items, double w = 1120, double h = 660, bool months = true)
     {
@@ -71,9 +73,9 @@ public static class Paginator
         double length = rows ? w : h, across = rows ? h : w; var shape = photos.Select(i => i.Aspect).ToArray();
         Span<double> line = stackalloc double[Most]; var (thick, lines) = Measure(shape, mask, length, rows, line);
         var k = Math.Min(1, (across - Gap * (lines - 1)) / thick);
-        // Mała różnica znika przez lekkie przycięcie brzegów, dzięki temu strona jest pełna i równa.
-        double fill = (across - Gap * (lines - 1)) / (thick * k), widen = 1; if (fill < 1.14) { } else fill = 1;
-        if (k < 1 && k > .88) widen = 1 / k;
+        // Pustka znika przez przycięcie brzegów, dzięki temu strona jest pełna. Samotne zdjęcie zostaje całe.
+        double fill = (across - Gap * (lines - 1)) / (thick * k), widen = 1; var most = photos.Count > 1 ? Crop : 1.14; fill = photos.Count > 1 || fill < most ? Math.Min(fill, most) : 1;
+        if (k < 1 && (photos.Count > 1 || 1 / k < most)) widen = Math.Min(1 / k, most);
         var used = thick * k * fill + Gap * (lines - 1); double y = (across - used) / 2; int l = 0, from = 0; var result = new List<Placed>();
         while (from < photos.Count)
         {

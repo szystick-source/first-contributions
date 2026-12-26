@@ -24,7 +24,7 @@ public sealed class Viewer : ThemeVariantScope
     readonly TextBlock _trouble = new() { FontSize = 18, TextAlignment = TextAlignment.Center, HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center, IsHitTestVisible = false };
     readonly Panel _under = new() { VerticalAlignment = VerticalAlignment.Bottom, HorizontalAlignment = HorizontalAlignment.Center, Margin = new Thickness(0, 0, 0, 10) };
     readonly Border _tape; readonly FilmStrip _strip; readonly Scrub _scrub = new() { VerticalAlignment = VerticalAlignment.Center };
-    readonly StackPanel _player; readonly Border _playerBox; readonly Button _heart, _live, _play, _prev, _nxt, _like; readonly SimilarPane _similar; bool _likeUp; double _room;
+    readonly StackPanel _player; readonly Border _playerBox; readonly Button _heart, _live, _play, _prev, _nxt, _like, _minis; readonly SimilarPane _similar; bool _likeUp; double _room;
     readonly Border _hint; readonly TextBlock _slideWords = new() { FontSize = 26, FontWeight = FontWeight.SemiBold, Foreground = Brushes.White, TextAlignment = TextAlignment.Center, TextWrapping = TextWrapping.Wrap };
     readonly DispatcherTimer _next = new() { Interval = SlideTime }, _idle = new() { Interval = TimeSpan.FromSeconds(2.6) }, _clock = new() { Interval = TimeSpan.FromMilliseconds(100) };
     static readonly IBrush Soft = Look.Brush(Color.Parse("#B4BAC4"));
@@ -51,7 +51,8 @@ public sealed class Viewer : ThemeVariantScope
         _live = Tool(Icons.Live, "Pokaż ruch", () => { if (Current.MotionPath is { } m) Play(m, _turn); }, "Pokaż ruch");
         var run = Tool(Icons.Play, "Pokaz od tego zdjęcia", () => ShowWanted?.Invoke());
         _like = Tool(Icons.Similar, "Podobne chwile", () => Similar(!_likeUp), "Podobne"); ToolTip.SetTip(_like, "Pokaż podobne zdjęcia z innych dni (P)"); _similar = new SimilarPane(items, pictures); _similar.Chosen += i => { Focus(); Jump(i); };
-        Tools.Children.Add(_live); Tools.Children.Add(_like); Tools.Children.Add(run); Tools.Children.Add(_heart);
+        _minis = Tool(Icons.Pictures, "Miniatury", () => Pin(!_pinned), "Miniatury"); ToolTip.SetTip(_minis, "Pokaż miniatury na dole (M)");
+        Tools.Children.Add(_live); Tools.Children.Add(_minis); Tools.Children.Add(_like); Tools.Children.Add(run); Tools.Children.Add(_heart);
         var top = new DockPanel { Height = 44, VerticalAlignment = VerticalAlignment.Top, Background = Brushes.Transparent, Margin = new Thickness(12, 0, frameWidth + 14, 0) };
         var left = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 12, Children = { back, _day, _count } }; DockPanel.SetDock(left, Dock.Left); DockPanel.SetDock(Tools, Dock.Right);
         top.Children.Add(left); top.Children.Add(Tools); top.Children.Add(new Panel()); Bar = top;
@@ -80,7 +81,7 @@ public sealed class Viewer : ThemeVariantScope
         AddHandler(PointerMovedEvent, (_, e) =>
         {
             var p = e.GetPosition(this); var moved = last is { } l && Math.Abs(p.X - l.X) + Math.Abs(p.Y - l.Y) > 3; if (last is null || moved) last = p; if (!moved) return;
-            Wake(); if (!_show) Tape(!_likeUp && p.Y > Bounds.Height - (_tape.IsVisible ? 92 : 26));
+            Wake(); if (!_show && !_pinned) Tape(!_likeUp && p.Y > Bounds.Height - (_tape.IsVisible ? 92 : 26));
         }, Avalonia.Interactivity.RoutingStrategies.Tunnel);
         PointerPressed += (_, e) => { if (_show) Step(1); };
         PointerWheelChanged += (_, e) => { if (!_show) { Wake(); _photo.ZoomTo(_photo.Zoom * Math.Pow(1.28, e.Delta.Y), e.GetPosition(_photo)); } };
@@ -162,16 +163,27 @@ public sealed class Viewer : ThemeVariantScope
         _taping = Anim.Run(_tape, 260, t => { move.Y = from + ((up ? 0 : 90) - from) * t; _playerBox.RenderTransform = new TranslateTransform { Y = (move.Y - 90) * .2 }; if (!_over && !_under.IsKeyboardFocusWithin) _under.Opacity = move.Y / 90; }, () => { if (!up) _tape.IsVisible = false; });
     }
 
+    bool _pinned; Anim? _pinning;
+    /// <summary>Miniatury na stałe, włączane przyciskiem. Zdjęcie robi im miejsce.</summary>
+    void Pin(bool on)
+    {
+        if (on == _pinned) return;
+        if (on && _likeUp) Similar(false);
+        Wake(); _pinned = on; _minis.Classes.Set("tu", on); Tape(on); double from = _foot, to = on ? 98 : 66; _pinning?.Stop();
+        _pinning = Anim.Run(_strip, 260, t => { _foot = from + (to - from) * t; var p = _photo.Pad; _photo.Pad = new Thickness(p.Left, p.Top, p.Right, _foot); _photo.InvalidateVisual(); });
+    }
+    double _foot = 66;
+
     Anim? _liking;
     /// <summary>Panel z boku odsuwa zdjęcie, zamiast je zasłaniać.</summary>
     void Similar(bool up)
     {
-        Wake(); _likeUp = up; _like.Classes.Set("tu", up); _similar.IsVisible = true; if (up) { _similar.Show(_at); Tape(false); }
+        if (up) Pin(false); Wake(); _likeUp = up; _like.Classes.Set("tu", up); _similar.IsVisible = true; if (up) { _similar.Show(_at); Tape(false); }
         const double to0 = SimilarPane.Wide + 12; double from = _room, to = up ? SimilarPane.Wide + 12 : 0; _liking?.Stop();
         _liking = Anim.Run(_similar, 340, t =>
         {
             _room = from + (to - from) * t; _similar.Shift.X = SimilarPane.Wide + 20 - _room * (SimilarPane.Wide + 20) / (SimilarPane.Wide + 12);
-            _photo.Pad = new Thickness(28 + 32 * _room / to0, 58, 28 + 32 * _room / to0 + _room, 66); _photo.InvalidateVisual(); _nxt.Margin = new Thickness(0, 60, _room, 120); _under.Margin = new Thickness(0, 0, _room, 10); _playerBox.Margin = new Thickness(0, 0, _room, 84);
+            _photo.Pad = new Thickness(28 + 32 * _room / to0, 58, 28 + 32 * _room / to0 + _room, _foot); _photo.InvalidateVisual(); _nxt.Margin = new Thickness(0, 60, _room, 120); _under.Margin = new Thickness(0, 0, _room, 10); _playerBox.Margin = new Thickness(0, 0, _room, 84);
         }, () => { if (!up) _similar.IsVisible = false; }, Anim.Slow);
     }
 
@@ -204,6 +216,7 @@ public sealed class Viewer : ThemeVariantScope
         if (e.Source is TextBox) return;
         switch (e.Key)
         {
+            case Key.M when !_show: Pin(!_pinned); break;
             case Key.P when !_show: Similar(!_likeUp); break;
             case Key.Escape: if (_likeUp) Similar(false); else if (_photo.Zoom > 1) _photo.ZoomTo(1); else Close(); break;
             case Key.Right or Key.PageDown: Step(1); break;

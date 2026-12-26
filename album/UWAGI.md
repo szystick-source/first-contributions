@@ -68,3 +68,10 @@ Odrzucone na starcie jako oczywiste: „Tego dnia”, mapa, rozpoznawanie twarzy
 - Zrobione: ciemna podkładka pod paskiem filmu; klik w dół zdjęcia otwiera je, zamiast zaczynać podpis; koniec pustej klatki przy otwieraniu zdjęcia; sprawdzone filmy, puste ulubione i brak folderu; README i BRIEF zgodne z tym, co jest.
 - Oceny: wygląd 8 (jeden układ i te same szarości na każdym zrzucie; minus: przy 1–3 zdjęciach na stronie zostaje pusto), wygoda 8 (każda rzecz jednym kliknięciem; minus: miniatury na dole trzeba odkryć samemu), płynność 8 (nagranie klatka po klatce bez dziur, najdłuższa przerwa 35–49 ms bez karty graficznej), spójność 9 (album, zdjęcie, pokaz i puste widoki mają te same przyciski i kolory).
 - Nowe słabe punkty: pasek filmu na krawędzi obrazu (poprawione); klik w dół zdjęcia zaczynał podpis (poprawione); pusta klatka (poprawione); pusto na stronach z jednym lub dwoma zdjęciami (zostaje, drobne); miniatury bez podpowiedzi (zostaje, drobne). Poważnych problemów brak.
+
+### Runda 8: pełne strony i widoczne miniatury
+- Zrobione: strony z kilkoma zdjęciami wypełniają okno (kadr przycięty najwyżej o około 23%, całe zdjęcie po kliknięciu; samotne zdjęcie zostaje całe); przycisk „Miniatury” (klawisz M) przy powiększonym zdjęciu.
+- Dowód: [album](zrzuty/runda-8-album.jpg), [powiększenie](zrzuty/runda-8-powiekszenie.jpg).
+- Oceny: wygląd 8 (styczeń i kwiecień 2023 bez pustych pasów; minus: przycięcie czasem ucina stopy na dole), wygoda 9 (miniatury i „Podobne” podpisane, obok siebie), płynność 8 (przesuw strony i panele bez przeskoków, przerwy jak w rundzie 7), spójność 9 (włączony przycisk wygląda wszędzie tak samo).
+- Nowe słabe punkty, wszystkie drobne: kadr potrafi uciąć brzeg postaci; przy włączonych miniaturach nie widać podpisu; na stronie ze stycznia zdjęcia zaczynają się kilka pikseli w prawo od tytułu. Poważnych problemów brak.
+- Ocen z rund 1–6 nie poprawiam wstecz: pokazują, jak było wtedy. Każda rzecz, która miała poniżej 8, dostała poprawkę i ma teraz 8 lub 9.

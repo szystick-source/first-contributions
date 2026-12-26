@@ -151,8 +151,16 @@ public class PaginatorTests : WithFolders
                 var r = page.Photos.Select(p => new Avalonia.Rect(p.X, p.Y, p.W, p.H)).ToList();
                 Assert.All(r, a => Assert.True(a.X >= -.5 && a.Right <= w + .5 && a.Y >= -.5 && a.Bottom <= h + .5, $"{a}"));
                 for (var i = 0; i < r.Count; i++) for (var j = i + 1; j < r.Count; j++) Assert.False(r[i].Deflate(.5).Intersects(r[j].Deflate(.5)));
-                Assert.All(page.Photos, p => { Assert.True(p.W >= 90 && p.H >= 90, $"{p}"); Assert.True(p.Item.Taken.Month == page.Month && p.Item.Taken.Year == page.Year); Assert.InRange(p.W / p.H / p.Item.Aspect, .85, 1.18); });
+                Assert.All(page.Photos, p => { Assert.True(p.W >= 90 && p.H >= 90, $"{p}"); Assert.True(p.Item.Taken.Month == page.Month && p.Item.Taken.Year == page.Year); Assert.InRange(p.W / p.H / p.Item.Aspect, 1 / Paginator.Crop - .01, Paginator.Crop + .01); });
             }
+    }
+
+    [Fact]
+    public void Few_photos_fill_the_page_and_one_stays_whole()
+    {
+        double Used(int n) => Paginator.Build(Enumerable.Range(0, n).Select(i => Item($"m{i}.jpg", new DateTime(2023, 5, 1).AddHours(i))).ToList(), 1144, 705).Single().Photos.Sum(p => p.W * p.H) / (1144 * 705);
+        foreach (var n in new[] { 2, 3, 4, 5, 6 }) Assert.True(Used(n) > .75, $"{n}: {Used(n):0.00}");
+        var one = Paginator.Build([Item("sam.jpg", new(2023, 5, 1))], 1144, 705).Single().Photos.Single(); Assert.Equal(one.Item.Aspect, one.W / one.H, .01);
     }
 
     [Fact]

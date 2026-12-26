@@ -7,7 +7,7 @@ Natywna aplikacja na Windows 11: album ze zdjęciami z iPhone'a, domyślnie ciem
 1. Uruchom `Album.exe`. Niczego nie trzeba instalować. Pierwsze uruchomienie trwa dłużej, bo program rozpakowuje się do folderu tymczasowego.
 2. Kliknij „Wskaż folder” i wybierz folder, do którego wrzucasz zdjęcia. Nowe pliki pojawią się same.
 3. Strony zmieniają: kółko myszy, strzałki po bokach i na klawiaturze, przeciągnięcie myszą. Oś czasu na dole ma kolory Twoich zdjęć; najedź, żeby zobaczyć podgląd, kliknij, żeby tam przejść.
-4. Kliknij zdjęcie, żeby je powiększyć. Kółko przybliża, Esc cofa, „Podobne” (klawisz P) pokazuje podobne zdjęcia z innych dni, zjazd kursorem na dół wysuwa miniatury.
+4. Kliknij zdjęcie, żeby je powiększyć. Kółko przybliża, Esc cofa, „Podobne” (klawisz P) pokazuje podobne zdjęcia z innych dni, „Miniatury” (klawisz M) pokazują pasek sąsiednich zdjęć.
 5. Kliknij „Dodaj podpis” na zdjęciu, żeby je podpisać, albo serduszko, żeby dodać je do ulubionych.
 6. „Pokaz” uruchamia pokaz na całym ekranie. Kończy go Esc, a spacja zatrzymuje.
 7. „Dawno niewidziane” przynosi zdjęcia, których najdłużej nikt nie oglądał. Kolejny klik losuje inne.
