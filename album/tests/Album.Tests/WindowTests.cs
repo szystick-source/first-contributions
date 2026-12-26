@@ -51,6 +51,18 @@ public class WindowTests : WithFolders
     }
 
     [AvaloniaFact]
+    public async Task Caption_hides_when_zoomed_and_returns_with_the_next_photo()
+    {
+        Year(); var (w, _) = await Open(36); await Until(() => w.Gallery.Page is not null);
+        var c = w.GetVisualDescendants().OfType<PhotoCard>().First(); var hit = c.Face.TranslatePoint(new Point(60, 60), w)!.Value; w.MouseDown(hit, MouseButton.Left); w.MouseUp(hit, MouseButton.Left); await Until(() => w.GetVisualDescendants().OfType<Viewer>().Any()); var v = w.GetVisualDescendants().OfType<Viewer>().Single(); var big = v.GetVisualDescendants().OfType<BigPhoto>().Single();
+        await Until(() => big.Bounds.Width > 0); await Task.Delay(500); big.ZoomTo(3); await Until(() => v.CaptionShown == 0);
+        v.Step(1); await Until(() => v.CaptionShown == 1); Assert.Equal(1, big.Zoom);
+        // Po wpisaniu podpisu klawisze znów należą do zdjęcia.
+        var box = v.GetVisualDescendants().OfType<CaptionBox>().Single(); box.Focus(); Key(w, Avalonia.Input.Key.Escape); Assert.True(v.IsFocused);
+        Key(w, Avalonia.Input.Key.Escape); await Until(() => !w.GetVisualDescendants().OfType<Viewer>().Any()); w.Close();
+    }
+
+    [AvaloniaFact]
     public async Task Jumps_to_month_and_flips_with_keys()
     {
         Year(); var (w, _) = await Open(36);

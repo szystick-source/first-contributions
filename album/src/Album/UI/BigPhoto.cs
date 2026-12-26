@@ -3,6 +3,7 @@ using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Input;
 using Avalonia.Media;
+using Avalonia.Threading;
 using Avalonia.Media.Imaging;
 
 namespace Album.UI;
@@ -19,6 +20,8 @@ public sealed class BigPhoto : Control
     Point? _press; Point _panAt; double _pull; bool _pulled; long _clicked;
     public event Action<int>? Swiped;
     public event Action? Clicked;
+    /// <summary>Zdjęcie wyszło poza swoje miejsce albo do niego wróciło.</summary>
+    public event Action<bool>? Zoomed;
     public double Zoom => _zoomTo;
 
     public BigPhoto(bool show) { _show = show; Cursor = Cursor.Default; if (show) Pad = default; ClipToBounds = false; }
@@ -28,7 +31,7 @@ public sealed class BigPhoto : Control
     public void Change(Bitmap? pic, double aspect, int by)
     {
         var fresh = new Face { Pic = pic, Aspect = pic is null ? aspect : pic.Size.Width / pic.Size.Height, Seed = ++_seed };
-        _swap?.Stop(); _zoom = _zoomTo = 1; _pan = _panTo = default;
+        _swap?.Stop(); if (_zoomTo > 1.02) Zoomed?.Invoke(false); _zoom = _zoomTo = 1; _pan = _panTo = default;
         if (by == 0 || _now.Pic is null && _was is null && !_show) { _now = fresh; _was = null; InvalidateVisual(); return; }
         _was = _now; _now = fresh; double start = _pull, wide = Bounds.Width; _pull = 0; var was = _was;
         fresh.Seen = 0; was.Shift = start;
@@ -95,6 +98,7 @@ public sealed class BigPhoto : Control
 
     public void ZoomTo(double z, Point? about = null)
     {
+        var was = _zoomTo > 1.02; Dispatcher.UIThread.Post(() => { var now = _zoomTo > 1.02; if (now != was) Zoomed?.Invoke(now); });
         z = Math.Clamp(z, 1, 8); var r = Fit(_now.Aspect); var at = about ?? r.Center;
         // Punkt pod kursorem zostaje pod kursorem.
         var k = z / _zoomTo; var c = r.Center + _panTo; _panTo = Hold(new Point(at.X - (at.X - c.X) * k - r.Center.X, at.Y - (at.Y - c.Y) * k - r.Center.Y), z); _zoomTo = z;
@@ -167,8 +171,8 @@ public sealed class FilmStrip : Control
         for (var i = Math.Max(0, (int)_at - many); i <= Math.Min(_items.Count - 1, (int)_at + many); i++)
         {
             var near = Math.Max(0, 1 - Math.Abs(i - _at)); double s = 48 + 16 * near; var r = new Rect(X(i) - s / 2, (Bounds.Height - s) / 2, s, s); var shape = new RoundedRect(r, 6);
-            var pic = _pictures.Ready(_items[i]);
-            if (pic is null && !_items[i].Broken && _asked.Add(_items[i].Key)) _pictures.Get(_items[i]).ContinueWith(_ => Avalonia.Threading.Dispatcher.UIThread.Post(InvalidateVisual));
+            var pic = _pictures.Any(_items[i]);
+            if (_pictures.Ready(_items[i]) is null && !_items[i].Broken && _asked.Add(_items[i].Key)) _pictures.Get(_items[i]).ContinueWith(_ => Avalonia.Threading.Dispatcher.UIThread.Post(InvalidateVisual));
             using (c.PushOpacity(.55 + .45 * near)) using (c.PushClip(shape))
                 if (pic is null) c.FillRectangle(Look.Brush(Color.FromArgb(40, 255, 255, 255)), r);
                 else { var m = Math.Min(pic.Size.Width, pic.Size.Height); c.DrawImage(pic, new Rect((pic.Size.Width - m) / 2, (pic.Size.Height - m) / 2, m, m), r); }

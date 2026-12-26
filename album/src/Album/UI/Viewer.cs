@@ -64,14 +64,14 @@ public sealed class Viewer : ThemeVariantScope
 
         // Miniatury wysuwają się, gdy kursor zjeżdża na dół.
         _strip = new FilmStrip(items, at, pictures); _strip.Chosen += Jump;
-        _tape = new Border { Child = _strip, Height = 82, Padding = new Thickness(0, 8), VerticalAlignment = VerticalAlignment.Bottom, Background = Look.Brush(Color.FromArgb(225, 24, 27, 33)), RenderTransform = new TranslateTransform { Y = 90 }, IsVisible = false };
+        _tape = new Border { Child = _strip, Height = 82, Padding = new Thickness(0, 8), VerticalAlignment = VerticalAlignment.Bottom, Background = Look.Brush(Color.FromArgb(235, 32, 32, 32)), RenderTransform = new TranslateTransform { Y = 90 }, IsVisible = false };
 
-        _hint = new Border { Background = Look.Brush(Color.FromArgb(190, 24, 27, 33)), CornerRadius = new CornerRadius(8), Padding = new Thickness(18, 10), HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Top, Margin = new Thickness(0, 26, 0, 0), Opacity = 0, IsHitTestVisible = false,
+        _hint = new Border { Background = Look.Brush(Color.FromArgb(200, 32, 32, 32)), CornerRadius = new CornerRadius(8), Padding = new Thickness(18, 10), HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Top, Margin = new Thickness(0, 26, 0, 0), Opacity = 0, IsHitTestVisible = false,
             Child = new TextBlock { Text = "Esc kończy pokaz, spacja go zatrzymuje", Foreground = Brushes.White, FontSize = 15 } };
 
         _all.Children.Add(_glow); _all.Children.Add(_photo); _all.Children.Add(_trouble);
         if (show) { _under.Margin = new Thickness(60, 0, 60, 36); _all.Children.Add(_under); }
-        else { foreach (var c in new Control[] { _prev, _nxt, top, _under, _player, _tape, _similar }) _chrome.Children.Add(c); _all.Children.Add(_chrome); }
+        else { _photo.Zoomed += Over; foreach (var c in new Control[] { _dim, _prev, _nxt, top, _under, _player, _tape, _similar }) _chrome.Children.Add(c); _all.Children.Add(_chrome); }
         _all.Children.Add(_hint); Child = _all;
 
         _next.Tick += (_, _) => Step(1); _idle.Tick += (_, _) => Rest();
@@ -88,6 +88,7 @@ public sealed class Viewer : ThemeVariantScope
     }
 
     public Control Bar { get; }
+    public double CaptionShown => _under.Opacity;
     void TextElementForeground() => Avalonia.Controls.Documents.TextElement.SetForeground(this, Brushes.White);
 
     static Button Tool(Geometry icon, string name, Action act, string? text = null)
@@ -143,12 +144,21 @@ public sealed class Viewer : ThemeVariantScope
     }
     void Hint() { var a = _hint.Opacity; Anim.Run(_hint, 300, t => _hint.Opacity = a + (1 - a) * t); }
 
+    // Cień pod przyciskami, gdy zdjęcie wchodzi pod nie: na jasnym niebie białe napisy by znikły.
+    readonly Border _dim = new() { Height = 130, VerticalAlignment = VerticalAlignment.Top, IsHitTestVisible = false, Opacity = 0, Background = new LinearGradientBrush { StartPoint = new RelativePoint(0, 0, RelativeUnit.Relative), EndPoint = new RelativePoint(0, 1, RelativeUnit.Relative), GradientStops = { new(Color.FromArgb(205, 0, 0, 0), 0), new(Color.FromArgb(130, 0, 0, 0), .4), new(Color.FromArgb(0, 0, 0, 0), 1) } } };
+    bool _over; Anim? _overing;
+    void Over(bool on)
+    {
+        _over = on; _overing?.Stop(); double a = _dim.Opacity, b = _under.Opacity; _under.IsHitTestVisible = !on;
+        _overing = Anim.Run(_dim, 220, t => { _dim.Opacity = a + ((on ? 1 : 0) - a) * t; _under.Opacity = b + ((on ? 0 : 1) - b) * t; });
+    }
+
     Anim? _taping; bool _tapeUp;
     void Tape(bool up)
     {
         if (up == _tapeUp) return;
         _tapeUp = up; var move = (TranslateTransform)_tape.RenderTransform!; var from = move.Y; _tape.IsVisible = true; _taping?.Stop();
-        _taping = Anim.Run(_tape, 260, t => { move.Y = from + ((up ? 0 : 90) - from) * t; _player.RenderTransform = new TranslateTransform { Y = (move.Y - 90) * .84 }; if (!_under.IsKeyboardFocusWithin) _under.Opacity = move.Y / 90; }, () => { if (!up) _tape.IsVisible = false; });
+        _taping = Anim.Run(_tape, 260, t => { move.Y = from + ((up ? 0 : 90) - from) * t; _player.RenderTransform = new TranslateTransform { Y = (move.Y - 90) * .84 }; if (!_over && !_under.IsKeyboardFocusWithin) _under.Opacity = move.Y / 90; }, () => { if (!up) _tape.IsVisible = false; });
     }
 
     Anim? _liking;
@@ -156,11 +166,11 @@ public sealed class Viewer : ThemeVariantScope
     void Similar(bool up)
     {
         Wake(); _likeUp = up; _like.Classes.Set("tu", up); _similar.IsVisible = true; if (up) { _similar.Show(_at); Tape(false); }
-        double from = _room, to = up ? SimilarPane.Wide + 12 : 0; _liking?.Stop();
+        const double to0 = SimilarPane.Wide + 12; double from = _room, to = up ? SimilarPane.Wide + 12 : 0; _liking?.Stop();
         _liking = Anim.Run(_similar, 340, t =>
         {
             _room = from + (to - from) * t; _similar.Shift.X = SimilarPane.Wide + 20 - _room * (SimilarPane.Wide + 20) / (SimilarPane.Wide + 12);
-            _photo.Pad = new Thickness(28, 58, 28 + _room, 66); _photo.InvalidateVisual(); _nxt.Margin = new Thickness(0, 60, _room, 120); _under.Margin = new Thickness(0, 0, _room, 10); _player.Margin = new Thickness(0, 0, _room, 58);
+            _photo.Pad = new Thickness(28 + 32 * _room / to0, 58, 28 + 32 * _room / to0 + _room, 66); _photo.InvalidateVisual(); _nxt.Margin = new Thickness(0, 60, _room, 120); _under.Margin = new Thickness(0, 0, _room, 10); _player.Margin = new Thickness(0, 0, _room, 58);
         }, () => { if (!up) _similar.IsVisible = false; }, Anim.Slow);
     }
 
@@ -243,7 +253,7 @@ public sealed class Viewer : ThemeVariantScope
             return;
         }
         var box = new CaptionBox(text, Colors.White, 700, 16) { Width = 700, Height = 42, HorizontalContentAlignment = HorizontalAlignment.Center, TextAlignment = TextAlignment.Center, Hint = true };
-        box.Commit += t => _user.SetCaption(item, t); _under.Children.Add(box);
+        box.Commit += t => _user.SetCaption(item, t); box.Ended += () => Focus(); _under.Children.Add(box);
     }
 
     // ---------- filmik ----------

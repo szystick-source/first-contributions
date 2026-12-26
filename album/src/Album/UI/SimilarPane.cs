@@ -58,7 +58,7 @@ public sealed class SimilarPane : Border
             RenderOptions.SetBitmapInterpolationMode(this, BitmapInterpolationMode.MediumQuality);
             if (pictures.Ready(item) is null) Fetch();
         }
-        async void Fetch() { await _pictures.Get(_item); InvalidateVisual(); }
+        async void Fetch() { if (await _pictures.Rough(_item) is not null) InvalidateVisual(); await _pictures.Get(_item); InvalidateVisual(); }
         void Lift(double to) { var from = _lift; _a?.Stop(); _a = Anim.Run(this, 200, t => { _lift = from + (to - from) * t; InvalidateVisual(); }); }
         protected override void OnPointerEntered(PointerEventArgs e) => Lift(1);
         protected override void OnPointerExited(PointerEventArgs e) => Lift(0);
@@ -68,7 +68,7 @@ public sealed class SimilarPane : Border
         protected override AutomationPeer OnCreateAutomationPeer() => new PressPeer(this, () => Pressed?.Invoke());
         public override void Render(DrawingContext c)
         {
-            c.FillRectangle(Brushes.Transparent, new Rect(Bounds.Size)); var r = new Rect(0, 0, 136, 104); var pic = _pictures.Ready(_item) ?? _pictures.Tones.Blur(_item);
+            c.FillRectangle(Brushes.Transparent, new Rect(Bounds.Size)); var r = new Rect(0, 0, 136, 104); var pic = _pictures.Any(_item);
             if (pic is not null) using (c.PushClip(new RoundedRect(r, 6)))
             {
                 var k = Math.Max(r.Width / pic.Size.Width, r.Height / pic.Size.Height) * (1 + .06 * _lift); double w = r.Width / k, h = r.Height / k;

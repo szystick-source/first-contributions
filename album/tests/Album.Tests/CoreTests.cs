@@ -185,6 +185,26 @@ public class UserDataTests : WithFolders
     }
 }
 
+public class HeicMiniTests
+{
+    static string Sample(string n) => Path.Combine(AppContext.BaseDirectory, "probki", n);
+    [Fact]
+    public void Small_picture_is_read_and_the_file_stays_untouched()
+    {
+        var before = File.ReadAllBytes(Sample("miniatura.HEIC"));
+        using var b = Album.Media.Decoder.Mini(Sample("miniatura.HEIC"), 4 / 3.0);
+        Assert.NotNull(b); Assert.Equal(160, b.Width);
+        Assert.True(b.GetPixel(20, 60).Red > 120); Assert.True(b.GetPixel(140, 60).Blue > 120);
+        Assert.Equal(before, File.ReadAllBytes(Sample("miniatura.HEIC")));
+    }
+    [Fact]
+    public void No_small_picture_or_wrong_shape_or_rubbish_means_none()
+    {
+        Assert.Null(Album.Media.Decoder.Mini(Sample("pion.HEIC"), 1)); Assert.Null(Album.Media.Decoder.Mini(Sample("miniatura.HEIC"), .75));
+        Assert.Null(Album.Media.HeicMini.Swap([1, 2, 3])); Assert.Null(Album.Media.HeicMini.Swap(new byte[200]));
+    }
+}
+
 public class SeenTests : WithFolders
 {
     [Fact]

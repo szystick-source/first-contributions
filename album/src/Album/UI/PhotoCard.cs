@@ -88,11 +88,14 @@ public sealed class PhotoFace : Control
     async Task Load(Pictures pictures)
     {
         AttachedToVisualTree += (_, _) => Shine();
+        _ = Sketch(pictures);
         _pic = await pictures.Get(_item);
         _failed = _pic is null;
         Anim.Run(this, 320, t => { _seen = t; InvalidateVisual(); });
     }
 
+    async Task Sketch(Pictures pictures) { if (await pictures.Rough(_item) is { } b && _pic is null) { _blur = b; _sharpish = true; InvalidateVisual(); } }
+    bool _sharpish;
     double _shine = -1; bool _shining;
     /// <summary>Zanim zdjęcie się wczyta, po płytce przechodzi światło, więc widać, że coś się dzieje.</summary>
     void Shine()
@@ -134,10 +137,12 @@ public sealed class PhotoFace : Control
     {
         double w = Bounds.Width, h = Bounds.Height;
         var all = new Rect(0, 0, w, h); var shape = new RoundedRect(all, Round);
+        // Kadr bez rozciągania, gdy proporcje klatki różnią się od zapisanych.
+        void Whole(Bitmap b) { var s = b.Size; var k = Math.Max(w / s.Width, h / s.Height) * (1 + .045 * _lift); c.DrawImage(b, new Rect((s.Width - w / k) / 2, (s.Height - h / k) / 2, w / k, h / k), all); }
         c.DrawRectangle(Look.Brush(Look.Line), null, shape, _lift < .01 ? default : new BoxShadows(new BoxShadow { OffsetY = 6 * _lift, Blur = 20 * _lift, Color = Color.FromArgb((byte)((Look.Dark ? 120 : 56) * _lift), 0, 0, 0) }));
         // Zanim zdjęcie się wczyta, widać jego rozmyte kolory zamiast szarej płytki.
-        if (_blur is not null && (_pic is null || _seen < 1)) using (c.PushClip(shape)) c.DrawImage(_blur, new Rect(.5, .5, Tones.N - 1, Tones.N - 1), all);
-        if (_pic is null && _shine >= 0)
+        if (_blur is not null && (_pic is null || _seen < 1)) using (c.PushClip(shape)) if (_sharpish) Whole(_blur); else c.DrawImage(_blur, new Rect(.5, .5, Tones.N - 1, Tones.N - 1), all);
+        if (_pic is null && !_sharpish && _shine >= 0)
             using (c.PushClip(shape))
             {
                 // Pas liczony od brzegu okna, więc światło przechodzi przez wszystkie płytki naraz.
@@ -146,11 +151,7 @@ public sealed class PhotoFace : Control
             }
         if (_pic is not null)
             using (c.PushClip(shape)) using (c.PushOpacity(_seen))
-            {
-                // Kadr bez rozciągania, gdy proporcje klatki różnią się od zapisanych.
-                var s = _pic.Size; var k = Math.Max(w / s.Width, h / s.Height) * (1 + .045 * _lift);
-                c.DrawImage(_pic, new Rect((s.Width - w / k) / 2, (s.Height - h / k) / 2, w / k, h / k), all);
-            }
+                Whole(_pic);
         else if (_failed)
         {
             var t = new FormattedText("Nie da się otworzyć\n" + _item.Name, System.Globalization.CultureInfo.CurrentCulture, FlowDirection.LeftToRight, new Typeface(Look.Print), 14, Look.Brush(Look.Soft))
@@ -222,6 +223,8 @@ public sealed class CaptionBox : TextBox
     protected override Type StyleKeyOverride => typeof(CaptionBox);
     readonly double _room, _size; string _saved;
     public event Action<string>? Commit;
+    /// <summary>Koniec pisania klawiszem: ktoś musi przejąć klawiaturę.</summary>
+    public event Action? Ended;
     public bool Hint { set => Watermark = value ? "Dodaj podpis" : ""; }
 
     public CaptionBox(string text, Color ink, double room, double size)
@@ -253,7 +256,7 @@ public sealed class CaptionBox : TextBox
 
     protected override void OnKeyDown(KeyEventArgs e)
     {
-        if (e.Key is Key.Enter or Key.Escape) { e.Handled = true; Save(); TopLevel.GetTopLevel(this)?.FocusManager?.ClearFocus(); return; }
+        if (e.Key is Key.Enter or Key.Escape) { e.Handled = true; Save(); TopLevel.GetTopLevel(this)?.FocusManager?.ClearFocus(); Ended?.Invoke(); return; }
         base.OnKeyDown(e);
     }
 }

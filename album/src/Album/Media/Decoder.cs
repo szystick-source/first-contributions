@@ -16,6 +16,21 @@ public static class Decoder
         return MetadataReader.IsHeic(path) ? Heic(stream, maxSide) : Common(stream, maxSide);
     }
 
+    /// <summary>Mały obraz od razu, zanim będzie gotowy ostry. Tylko gdy plik ma w środku miniaturę o tych samych proporcjach.</summary>
+    public static SKBitmap? Mini(string path, double aspect)
+    {
+        if (!MetadataReader.IsHeic(path)) return null;
+        try
+        {
+            byte[] all; using (var f = MetadataReader.OpenRead(path)) { all = new byte[f.Length]; f.ReadExactly(all); }
+            if (HeicMini.Swap(all) is not { } swapped) return null;
+            using var stream = new MemoryStream(swapped); var b = Heic(stream, 480);
+            if (Math.Abs((double)b.Width / b.Height / aspect - 1) < .06) return b;
+            b.Dispose(); return null;
+        }
+        catch (Exception e) when (e is IOException or UnauthorizedAccessException or MagickException or ArgumentException or IndexOutOfRangeException) { return null; }
+    }
+
     static SKBitmap Heic(Stream stream, int maxSide)
     {
         using var image = new MagickImage(stream);

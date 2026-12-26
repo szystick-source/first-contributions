@@ -32,7 +32,9 @@ public sealed class Preview : Control
     async void Fetch(int turn)
     {
         await Task.Delay(110); if (turn != _turn) return;
-        foreach (var p in (Page?.Photos ?? []).Where(p => !p.Item.Broken).ToList()) { await _pictures.Get(p.Item); if (turn != _turn) return; InvalidateVisual(); }
+        var here = (Page?.Photos ?? []).Where(p => !p.Item.Broken).ToList();
+        await Task.WhenAll(here.Select(p => _pictures.Rough(p.Item))); if (turn != _turn) return; InvalidateVisual();
+        foreach (var p in here) { await _pictures.Get(p.Item); if (turn != _turn) return; InvalidateVisual(); }
     }
 
     void Fade(double to)
@@ -57,10 +59,10 @@ public sealed class Preview : Control
             foreach (var p in Page?.Photos ?? [])
                 {
                     var r = new Rect(p.X, p.Y, p.W, p.H); var shape = new RoundedRect(r, 14);
-                    var sharp = _pictures.Ready(p.Item); var pic = sharp ?? _pictures.Tones.Blur(p.Item);
+                    var pic = _pictures.Any(p.Item);
                     if (pic is null) { c.DrawRectangle(Look.Brush(Look.Line), null, shape); continue; }
                     using (c.PushClip(shape)) using (c.PushRenderOptions(new RenderOptions { BitmapInterpolationMode = BitmapInterpolationMode.MediumQuality }))
-                        c.DrawImage(pic, sharp is null ? new Rect(.5, .5, Tones.N - 1, Tones.N - 1) : new Rect(pic.Size), r);
+                        c.DrawImage(pic, pic.PixelSize.Width == Tones.N ? new Rect(.5, .5, Tones.N - 1, Tones.N - 1) : new Rect(pic.Size), r);
                 }
         }
         var t = new FormattedText(_title, System.Globalization.CultureInfo.CurrentCulture, FlowDirection.LeftToRight, new Typeface(Look.Print, weight: FontWeight.SemiBold), 13.5, Look.Brush(Look.Text));

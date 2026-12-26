@@ -56,6 +56,24 @@ public sealed class Pictures : IDisposable
         }
     }
 
+    readonly System.Collections.Concurrent.ConcurrentDictionary<string, Bitmap> _rough = new();
+    /// <summary>Cokolwiek jest już pod ręką: ostry obraz, mały albo rozmyte kolory.</summary>
+    public Bitmap? Any(MediaItem i) => Ready(i) ?? _rough.GetValueOrDefault(Id(i)) ?? Tones.Blur(i);
+
+    /// <summary>Mały obraz schowany w pliku iPhone’a. Gotowy, zanim zdąży się zauważyć jego brak.</summary>
+    public async Task<Bitmap?> Rough(MediaItem i)
+    {
+        if (_rough.TryGetValue(Id(i), out var ready)) return ready;
+        if (i.Broken || i.Kind == MediaKind.Film || Ready(i) is not null) return null;
+        return await Task.Run(() =>
+        {
+            if (File.Exists(CacheFile(i))) return null; // ostry i tak zaraz będzie
+            using var b = Decoder.Mini(i.FullPath, i.Aspect); if (b is null) return null;
+            Tones.Learn(i, b); if (_rough.Count > 300) _rough.Clear();
+            return _rough[Id(i)] = Decoder.ToAvalonia(b);
+        });
+    }
+
     void Work()
     {
         while (true)
@@ -119,18 +137,25 @@ public sealed class Pictures : IDisposable
     {
         _fill.Cancel();
         var stop = (_fill = new CancellationTokenSource()).Token;
-        var todo = new System.Collections.Concurrent.ConcurrentQueue<MediaItem>(
-            // Najpierw co ósme z całego albumu: oś czasu szybko dostaje kolory. Potem reszta, najnowsze najpierw.
-            items.Reverse().Select((i, n) => (i, n)).OrderBy(x => x.n % 8 == 0 ? 0 : 1).Select(x => x.i));
+        // Najpierw same kolory z całego albumu (chwila na zdjęcie), potem miniatury, najnowsze najpierw.
+        var todo = new System.Collections.Concurrent.ConcurrentQueue<(MediaItem Item, bool Quick)>(
+            items.Where(i => !i.Broken && i.Kind == MediaKind.Photo && Tones.Of(i) is null).Reverse().Select(i => (i, true)).Concat(items.Reverse().Select(i => (i, false))));
         for (var n = Math.Max(1, Environment.ProcessorCount / 2); n > 0; n--)
             new Thread(() =>
             {
-                while (todo.TryDequeue(out var i))
+                while (todo.TryDequeue(out var next))
                 {
-                    while (!stop.IsCancellationRequested && (_running > 0 || Environment.TickCount64 < Interlocked.Read(ref _quietUntil))) Thread.Sleep(60);
+                    var i = next.Item;
+                    while (!stop.IsCancellationRequested && (_running > 0 || Environment.TickCount64 < Interlocked.Read(ref _quietUntil))) Thread.Sleep(next.Quick ? 15 : 60);
                     if (stop.IsCancellationRequested) return;
-                    var f = CacheFile(i);
-                    if (i.Broken) continue;
+                    var f = CacheFile(i); if (i.Broken) continue;
+                    if (next.Quick)
+                    {
+                        if (Tones.Of(i) is not null) continue;
+                        if (File.Exists(f)) { Tones.LearnFrom(i, f); continue; }
+                        using var mini = Decoder.Mini(i.FullPath, i.Aspect); if (mini is not null) Tones.Learn(i, mini);
+                        continue;
+                    }
                     if (File.Exists(f)) { if (Tones.Of(i) is null) Tones.LearnFrom(i, f); continue; }
                     using var b = Make(i, f); if (b is not null) Tones.Learn(i, b);
                 }
