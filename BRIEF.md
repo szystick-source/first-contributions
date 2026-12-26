@@ -4,7 +4,7 @@ Status: zaakceptowany 25 grudnia 2026, razem z punktami oznaczonymi **(propozycj
 
 ## Cel
 
-Aplikacja do miłego wracania do wspomnień na komputerze z Windows. Pokazuje zdjęcia z iPhone'a po kolei, jak papierowy album.
+Aplikacja do miłego wracania do wspomnień na komputerze z Windows. Pokazuje zdjęcia z iPhone'a po kolei, strona po stronie.
 
 - Natywna aplikacja Windows, nie strona internetowa. Cała po polsku.
 - Kolekcja do 5 tysięcy zdjęć.
@@ -12,10 +12,10 @@ Aplikacja do miłego wracania do wspomnień na komputerze z Windows. Pokazuje zd
 
 ## Wygląd
 
-- Papierowy album: rozłożone dwie strony, kolorowe kartki, zdjęcia w narożnikach, odręczne podpisy.
-- Oś czasu to kolejne strony. Lata są zakładkami na brzegu albumu, a przewracanie stron przesuwa w czasie.
-- Bez efektu szkła (Liquid Glass). Padł w ankiecie, ale ostateczny wybór to „tylko papier”.
-- Papier wygląda tak samo przy jasnym i ciemnym Windows **(propozycja)**.
+- Styl Windows 11, domyślnie ciemny. Papierowa książka wyrzucona na życzenie po obejrzeniu pierwszej wersji.
+- Oś czasu to kolejne strony. Lata są na liście po lewej, a przewijanie stron przesuwa w czasie.
+- Bez efektu szkła (Liquid Glass). Padł w ankiecie, ale nie został wybrany.
+- Wygląd jasny i „jak w Windows” są w ustawieniach.
 - Mało przycisków, każdy podpisany zwykłym słowem **(propozycja)**.
 
 ## Funkcje wersji 1 (muszą być)
