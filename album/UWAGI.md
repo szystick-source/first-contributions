@@ -2,17 +2,17 @@
 
 ## Twoje uwagi
 
-| Nr | Uwaga | Stan |
-|---|---|---|
-| U1 | Wszystko ma być okraszone animacjami, teraz „leżą i nawet nie chcą wstać” | do zrobienia |
-| U2 | Przewijanie do następnej strony, bez klikania po miesiącach | do zrobienia |
-| U3 | Przycisk „Później” jest źle nazwany i w złym miejscu | do zrobienia |
-| U4 | Szata graficzna wygląda jak Windows XP, nie pasuje do Windows 11 | do zrobienia |
-| U5 | Rozmieszczenie przycisków w widoku albumu | do zrobienia |
-| U6 | Rozmieszczenie przycisków w widoku powiększonego zdjęcia | do zrobienia |
-| U7 | Korzystać ze skilli, które pasują do poprawki | do zrobienia |
-| U8 | „ty naprawdę uważasz, że jest to modernistyczna estetyka Win11?”, „wyrzuć ją” (o książce) | zrobione w rundzie 4 |
-| U9 | „ja chcę ciemny motyw” | zrobione w rundzie 4 |
+| Nr | Uwaga | Stan | Przed | Po |
+|---|---|---|---|---|
+| U1 | Wszystko ma być okraszone animacjami, teraz „leżą i nawet nie chcą wstać” | zrobione: strony suną, zdjęcia wyrastają i wracają, serduszka, podgląd, pokaz | [przed](zrzuty/przed-ruch.jpg) | [po](zrzuty/po-ruch.jpg) |
+| U2 | Przewijanie do następnej strony, bez klikania po miesiącach | zrobione: kółko, strzałki, przeciąganie | [przed](zrzuty/przed-ruch.jpg) | [po](zrzuty/po-ruch.jpg) |
+| U3 | Przycisk „Później” jest źle nazwany i w złym miejscu | zrobione: strzałka przy prawej krawędzi, „Później” zniknęło | [przed](zrzuty/przed-album.jpg) | [po](zrzuty/po-album.jpg) |
+| U4 | Szata graficzna wygląda jak Windows XP, nie pasuje do Windows 11 | zrobione: układ i szarości Windows 11 | [przed](zrzuty/przed-album.jpg) | [po](zrzuty/po-album.jpg) |
+| U5 | Rozmieszczenie przycisków w widoku albumu | zrobione: widoki po lewej, „Pokaz” u góry, oś czasu na dole | [przed](zrzuty/przed-album.jpg) | [po](zrzuty/po-album.jpg) |
+| U6 | Rozmieszczenie przycisków w widoku powiększonego zdjęcia | zrobione: powrót po lewej, czynności po prawej, strzałki po bokach | [przed](zrzuty/przed-powiekszenie.jpg) | [po](zrzuty/po-powiekszenie.jpg) |
+| U7 | Korzystać ze skilli, które pasują do poprawki | zrobione: antialgorithm przy innowacjach; pozostałe są do stron, filmów i systemów Apple | [przed](zrzuty/przed-album.jpg) | [po](zrzuty/po-album.jpg) |
+| U8 | „ty naprawdę uważasz, że jest to modernistyczna estetyka Win11?”, „wyrzuć ją” (o książce) | zrobione w rundzie 4 | [przed](zrzuty/przed-album.jpg) | [po](zrzuty/po-album.jpg) |
+| U9 | „ja chcę ciemny motyw” | zrobione w rundzie 4 | [przed](zrzuty/przed-album.jpg) | [po](zrzuty/po-album.jpg) |
 
 ## Osiem pomysłów na innowacje
 
@@ -63,3 +63,8 @@ Odrzucone na starcie jako oczywiste: „Tego dnia”, mapa, rozpoznawanie twarzy
 - Też: cień pod przyciskami po przybliżeniu zdjęcia, podpis chowa się wtedy z drogi; pasek miniatur bez niebieskiego odcienia; strzałki nie wchodzą na zdjęcie, gdy otwarty jest panel „Podobne”.
 - Oceny: wygląd 8 (widok zdjęcia ma te same szarości co album, zdjęcia zajmują prawie całe okno), wygoda 7 (po wpisaniu podpisu klawisze przestawały działać, poprawione w tej rundzie, ale to był poważny błąd), płynność 8 (zdjęcia widać od razu, najdłuższa przerwa 49–79 ms w pierwszych sekundach, potem 33–57), spójność 8 (jedne strzałki, jeden kolor akcentu, jedne zaokrąglenia).
 - Nowe słabe punkty: białe napisy ginęły na jasnym, przybliżonym zdjęciu (poprawione); po zmianie zdjęcia w przybliżeniu nie wracał podpis (poprawione); po wpisaniu podpisu nie działał Escape ani strzałki (poprawione, pilnuje tego test); filmy i brak folderu niesprawdzone w nowym wyglądzie.
+
+### Runda 7: filmy, puste widoki, ostatnie szlify
+- Zrobione: ciemna podkładka pod paskiem filmu; klik w dół zdjęcia otwiera je, zamiast zaczynać podpis; koniec pustej klatki przy otwieraniu zdjęcia; sprawdzone filmy, puste ulubione i brak folderu; README i BRIEF zgodne z tym, co jest.
+- Oceny: wygląd 8 (jeden układ i te same szarości na każdym zrzucie; minus: przy 1–3 zdjęciach na stronie zostaje pusto), wygoda 8 (każda rzecz jednym kliknięciem; minus: miniatury na dole trzeba odkryć samemu), płynność 8 (nagranie klatka po klatce bez dziur, najdłuższa przerwa 35–49 ms bez karty graficznej), spójność 9 (album, zdjęcie, pokaz i puste widoki mają te same przyciski i kolory).
+- Nowe słabe punkty: pasek filmu na krawędzi obrazu (poprawione); klik w dół zdjęcia zaczynał podpis (poprawione); pusta klatka (poprawione); pusto na stronach z jednym lub dwoma zdjęciami (zostaje, drobne); miniatury bez podpowiedzi (zostaje, drobne). Poważnych problemów brak.

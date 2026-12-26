@@ -24,7 +24,7 @@ public sealed class Viewer : ThemeVariantScope
     readonly TextBlock _trouble = new() { FontSize = 18, TextAlignment = TextAlignment.Center, HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center, IsHitTestVisible = false };
     readonly Panel _under = new() { VerticalAlignment = VerticalAlignment.Bottom, HorizontalAlignment = HorizontalAlignment.Center, Margin = new Thickness(0, 0, 0, 10) };
     readonly Border _tape; readonly FilmStrip _strip; readonly Scrub _scrub = new() { VerticalAlignment = VerticalAlignment.Center };
-    readonly StackPanel _player; readonly Button _heart, _live, _play, _prev, _nxt, _like; readonly SimilarPane _similar; bool _likeUp; double _room;
+    readonly StackPanel _player; readonly Border _playerBox; readonly Button _heart, _live, _play, _prev, _nxt, _like; readonly SimilarPane _similar; bool _likeUp; double _room;
     readonly Border _hint; readonly TextBlock _slideWords = new() { FontSize = 26, FontWeight = FontWeight.SemiBold, Foreground = Brushes.White, TextAlignment = TextAlignment.Center, TextWrapping = TextWrapping.Wrap };
     readonly DispatcherTimer _next = new() { Interval = SlideTime }, _idle = new() { Interval = TimeSpan.FromSeconds(2.6) }, _clock = new() { Interval = TimeSpan.FromMilliseconds(100) };
     static readonly IBrush Soft = Look.Brush(Color.Parse("#B4BAC4"));
@@ -58,7 +58,8 @@ public sealed class Viewer : ThemeVariantScope
 
         _prev = Side(Icons.Left, "Poprzednie zdjęcie", -1); _nxt = Side(Icons.Right, "Następne zdjęcie", 1);
         _play = Tool(Icons.Pause, "Zatrzymaj", TogglePause);
-        _player = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 10, HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Bottom, Margin = new Thickness(0, 0, 0, 58), Children = { _play, _scrub }, IsVisible = false };
+        _player = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 10, HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Bottom, Children = { _play, _scrub } };
+        _playerBox = new Border { Child = _player, Background = Look.Brush(Color.FromArgb(215, 32, 32, 32)), CornerRadius = new CornerRadius(8), Padding = new Thickness(6, 4, 18, 4), HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Bottom, Margin = new Thickness(0, 0, 0, 84), IsVisible = false };
         _scrub.Moved += v => { if (_film is not null) _film.Position = v; };
         _clock.Tick += (_, _) => { if (_film is { } f && !_scrub.Held) _scrub.Value = Math.Clamp(f.Position, 0, 1); };
 
@@ -71,7 +72,7 @@ public sealed class Viewer : ThemeVariantScope
 
         _all.Children.Add(_glow); _all.Children.Add(_photo); _all.Children.Add(_trouble);
         if (show) { _under.Margin = new Thickness(60, 0, 60, 36); _all.Children.Add(_under); }
-        else { _photo.Zoomed += Over; foreach (var c in new Control[] { _dim, _prev, _nxt, top, _under, _player, _tape, _similar }) _chrome.Children.Add(c); _all.Children.Add(_chrome); }
+        else { _photo.Zoomed += Over; foreach (var c in new Control[] { _dim, _prev, _nxt, top, _under, _playerBox, _tape, _similar }) _chrome.Children.Add(c); _all.Children.Add(_chrome); }
         _all.Children.Add(_hint); Child = _all;
 
         _next.Tick += (_, _) => Step(1); _idle.Tick += (_, _) => Rest();
@@ -134,7 +135,7 @@ public sealed class Viewer : ThemeVariantScope
     void Rest()
     {
         _idle.Stop();
-        if (!_show && (_under.IsKeyboardFocusWithin || Bar.IsPointerOver || _tape.IsVisible || _prev.IsPointerOver || _nxt.IsPointerOver || _player.IsPointerOver || _likeUp)) return;
+        if (!_show && (_under.IsKeyboardFocusWithin || Bar.IsPointerOver || _tape.IsVisible || _prev.IsPointerOver || _nxt.IsPointerOver || _playerBox.IsPointerOver || _likeUp)) return;
         _awake = false; Cursor = new Cursor(StandardCursorType.None); if (_show) Anim.Run(_hint, 500, t => _hint.Opacity = 1 - t); else Fade(0);
     }
     Anim? _fade;
@@ -158,7 +159,7 @@ public sealed class Viewer : ThemeVariantScope
     {
         if (up == _tapeUp) return;
         _tapeUp = up; var move = (TranslateTransform)_tape.RenderTransform!; var from = move.Y; _tape.IsVisible = true; _taping?.Stop();
-        _taping = Anim.Run(_tape, 260, t => { move.Y = from + ((up ? 0 : 90) - from) * t; _player.RenderTransform = new TranslateTransform { Y = (move.Y - 90) * .84 }; if (!_over && !_under.IsKeyboardFocusWithin) _under.Opacity = move.Y / 90; }, () => { if (!up) _tape.IsVisible = false; });
+        _taping = Anim.Run(_tape, 260, t => { move.Y = from + ((up ? 0 : 90) - from) * t; _playerBox.RenderTransform = new TranslateTransform { Y = (move.Y - 90) * .2 }; if (!_over && !_under.IsKeyboardFocusWithin) _under.Opacity = move.Y / 90; }, () => { if (!up) _tape.IsVisible = false; });
     }
 
     Anim? _liking;
@@ -170,7 +171,7 @@ public sealed class Viewer : ThemeVariantScope
         _liking = Anim.Run(_similar, 340, t =>
         {
             _room = from + (to - from) * t; _similar.Shift.X = SimilarPane.Wide + 20 - _room * (SimilarPane.Wide + 20) / (SimilarPane.Wide + 12);
-            _photo.Pad = new Thickness(28 + 32 * _room / to0, 58, 28 + 32 * _room / to0 + _room, 66); _photo.InvalidateVisual(); _nxt.Margin = new Thickness(0, 60, _room, 120); _under.Margin = new Thickness(0, 0, _room, 10); _player.Margin = new Thickness(0, 0, _room, 58);
+            _photo.Pad = new Thickness(28 + 32 * _room / to0, 58, 28 + 32 * _room / to0 + _room, 66); _photo.InvalidateVisual(); _nxt.Margin = new Thickness(0, 60, _room, 120); _under.Margin = new Thickness(0, 0, _room, 10); _playerBox.Margin = new Thickness(0, 0, _room, 84);
         }, () => { if (!up) _similar.IsVisible = false; }, Anim.Slow);
     }
 
@@ -219,7 +220,7 @@ public sealed class Viewer : ThemeVariantScope
     {
         var turn = ++_turn; var item = Current; _next.Stop(); StopFilm(); _paused = _ended = false; _trouble.Text = "";
         _day.Text = Polish.Day(item.Taken); _count.Text = $"{_at + 1} z {_items.Count}"; _strip.Go(_at); if (_likeUp) _similar.Show(_at);
-        _prev.IsVisible = _at > 0; _nxt.IsVisible = _at < _items.Count - 1; _live.IsVisible = item.MotionPath is not null && item.Kind == MediaKind.Photo; _player.IsVisible = item.Kind == MediaKind.Film;
+        _prev.IsVisible = _at > 0; _nxt.IsVisible = _at < _items.Count - 1; _live.IsVisible = item.MotionPath is not null && item.Kind == MediaKind.Photo; _playerBox.IsVisible = item.Kind == MediaKind.Film;
         _scrub.Value = 0; PlayFace(); HeartFace(); Words(item);
         if (by == 0) _ = 0; else if (_pictures.Ready(item) is null && !item.Broken) await Task.WhenAny(_pictures.Get(item), Task.Delay(250));
 

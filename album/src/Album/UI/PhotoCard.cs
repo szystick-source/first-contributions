@@ -37,6 +37,9 @@ public sealed class PhotoCard : Canvas
         SetTop(shade, p.H - shade.Height);
         var caption = new CaptionBox(user.Caption(p.Item), Colors.White, p.W - 24, 14) { Width = p.W - 24, Height = 30 };
         SetLeft(caption, 12); SetTop(caption, p.H - 37);
+        // Pole ma szerokość napisu, żeby klik w dół zdjęcia je otwierał. Rozszerza się dopiero przy pisaniu.
+        void Snug() => caption.Width = caption.IsFocused ? p.W - 24 : Math.Min(p.W - 24, caption.Taken);
+        Snug(); caption.GotFocus += (_, _) => Snug(); caption.LostFocus += (_, _) => Snug();
         caption.Commit += t => user.SetCaption(p.Item, t);
         Children.Add(Face); Children.Add(shade); Children.Add(caption); Children.Add(heart);
         Anim? shading = null; double shown = 0;
@@ -236,6 +239,9 @@ public sealed class CaptionBox : TextBox
         AutomationProperties.SetName(this, "Podpis zdjęcia");
         FitText();
     }
+
+    /// <summary>Ile miejsca zajmuje sam napis.</summary>
+    public double Taken => new FormattedText(string.IsNullOrEmpty(Text) ? "Dodaj podpis" : Text, System.Globalization.CultureInfo.CurrentCulture, FlowDirection.LeftToRight, new Typeface(Look.Print), FontSize, null).WidthIncludingTrailingWhitespace + 24;
 
     void FitText()
     {

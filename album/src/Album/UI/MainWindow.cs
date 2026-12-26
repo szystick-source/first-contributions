@@ -383,7 +383,8 @@ public sealed class MainWindow : Window
         if (show) { _before = WindowState; WindowState = WindowState.FullScreen; }
         _layers.Children.Add(_viewer); _frameTheme.RequestedThemeVariant = Avalonia.Styling.ThemeVariant.Dark;
         if (old is not null) _layers.Children.Remove(old);
-        if (from is not null) _view.CardOf(item)!.Face.Opacity = 0; // to ono właśnie poleciało na środek
+        // Zdjęcie na stronie znika dopiero w chwili, gdy rusza to duże. Wcześniej mignęłaby pusta dziura.
+        var mine = _viewer; if (from is not null) Dispatcher.UIThread.Post(() => { if (_viewer == mine && _view.CardOf(item) is { } card) card.Face.Opacity = 0; }, DispatcherPriority.Loaded);
     }
 
     Rect? CardPlace(MediaItem i)

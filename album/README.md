@@ -1,14 +1,17 @@
 # Album
 
-Natywna aplikacja na Windows 11: papierowy album ze zdjęciami z iPhone'a. Założenia są w [`../BRIEF.md`](../BRIEF.md).
+Natywna aplikacja na Windows 11: album ze zdjęciami z iPhone'a, domyślnie ciemny. Założenia są w [`../BRIEF.md`](../BRIEF.md), uwagi i przebieg prac w [`UWAGI.md`](UWAGI.md).
 
 ## Używanie
 
 1. Uruchom `Album.exe`. Niczego nie trzeba instalować. Pierwsze uruchomienie trwa dłużej, bo program rozpakowuje się do folderu tymczasowego.
-2. Kliknij „Wskaż folder” i wybierz folder, do którego wrzucasz zdjęcia. Nowe pliki same trafią na kartki.
-3. Kartki przewracają strzałki, kółko myszy, przyciski „Wcześniej” i „Później”, zakładki lat oraz nazwy miesięcy.
-4. Kliknij pod zdjęciem, aby je podpisać, albo serduszko, aby dodać je do ulubionych.
-5. „Włącz pokaz” uruchamia pokaz na całym ekranie. Kończy go Esc, a spacja zatrzymuje.
+2. Kliknij „Wskaż folder” i wybierz folder, do którego wrzucasz zdjęcia. Nowe pliki pojawią się same.
+3. Strony zmieniają: kółko myszy, strzałki po bokach i na klawiaturze, przeciągnięcie myszą. Oś czasu na dole ma kolory Twoich zdjęć; najedź, żeby zobaczyć podgląd, kliknij, żeby tam przejść.
+4. Kliknij zdjęcie, żeby je powiększyć. Kółko przybliża, Esc cofa, „Podobne” (klawisz P) pokazuje podobne zdjęcia z innych dni, zjazd kursorem na dół wysuwa miniatury.
+5. Kliknij „Dodaj podpis” na zdjęciu, żeby je podpisać, albo serduszko, żeby dodać je do ulubionych.
+6. „Pokaz” uruchamia pokaz na całym ekranie. Kończy go Esc, a spacja zatrzymuje.
+7. „Dawno niewidziane” przynosi zdjęcia, których najdłużej nikt nie oglądał. Kolejny klik losuje inne.
+8. „Ustawienia” na dole po lewej: folder, wygląd (ciemny, jasny, jak w Windows) i animacje.
 
 Zdjęcie i filmik o tej samej nazwie (Live Photo) to jedno wspomnienie; ruch włącza przycisk „Pokaż ruch”.
 
@@ -28,4 +31,4 @@ Powstaje jeden plik `wydanie/Album.exe` z wbudowanym .NET. Sztuczne zdjęcia do 
 
 ## Użyte biblioteki
 
-Avalonia (MIT), Magick.NET (Apache 2.0), MetadataExtractor (Apache 2.0), LibVLCSharp i LibVLC (LGPL 2.1), kroje Kalam i Familjen Grotesk (OFL).
+Avalonia (MIT), Magick.NET (Apache 2.0), MetadataExtractor (Apache 2.0), LibVLCSharp i LibVLC (LGPL 2.1), krój Familjen Grotesk (OFL), ikony Fluent UI System Icons (MIT).
